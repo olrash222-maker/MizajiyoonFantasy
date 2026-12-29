@@ -192,6 +192,19 @@ private fun SquadSummaryCard(
     details: ManagerSquadDetails
 ) {
     val hasHit = details.transfersCost > 0
+    val liveStarterPoints = details.starters.sumOf { it.livePoints * it.multiplier }
+    val liveBenchPoints = details.bench.sumOf { it.livePoints }
+    val hasLiveMinutes = details.starters.any { it.minutes > 0 } || details.bench.any { it.minutes > 0 }
+    val displayGwPoints = if (hasLiveMinutes) liveStarterPoints else details.points
+    val displayBenchPoints = if (hasLiveMinutes) liveBenchPoints else details.benchPoints
+    val chipLabel = when (details.activeChip) {
+        "wildcard" -> "وايلد كارد 🃏"
+        "freehit" -> "فري هيت 🔄"
+        "bboost" -> "بنش بوست 🪑"
+        "3xc" -> "تربل كابتن 👑"
+        else -> null
+    }
+
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
@@ -246,12 +259,30 @@ private fun SquadSummaryCard(
                 }
             }
 
+            if (chipLabel != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(SunnyGold.copy(alpha = 0.18f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "البطاقة المفعّلة هذه الجولة: $chipLabel",
+                        color = SunnyGold,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MiniMetricBox("نقاط الجولة", "${details.points}", VibrantEmerald, Modifier.weight(1f))
-                MiniMetricBox("الدكة", "${details.benchPoints}", SkyBlue, Modifier.weight(1f))
+                MiniMetricBox("نقاط الجولة", "$displayGwPoints", VibrantEmerald, Modifier.weight(1f))
+                MiniMetricBox("الدكة", "$displayBenchPoints", SkyBlue, Modifier.weight(1f))
                 MiniMetricBox("الانتقالات", "${details.transfersCount}", SunnyGold, Modifier.weight(1f))
                 MiniMetricBox(
                     "الخصم",
@@ -384,25 +415,30 @@ private fun SquadPitchRow(picks: List<SquadPlayerPick>) {
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
+                val hasPlayed = pick.minutes > 0
                 val displayPts = pick.livePoints * pick.multiplier.coerceAtLeast(1)
                 val ptsColor = when {
+                    !hasPlayed -> Color.White.copy(alpha = 0.65f)
                     displayPts >= 6 -> SunnyGold
                     displayPts > 0 -> Color(0xFFB9F6CA)
                     displayPts < 0 -> ElectricCoral
-                    else -> Color.White.copy(alpha = 0.78f)
+                    else -> Color.White.copy(alpha = 0.85f)
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color.Black.copy(alpha = 0.35f))
+                        .background(
+                            if (hasPlayed) Color.Black.copy(alpha = 0.38f)
+                            else Color.Black.copy(alpha = 0.16f)
+                        )
                         .padding(horizontal = 6.dp, vertical = 1.dp)
                 ) {
                     Text(
-                        text = "$displayPts ن",
+                        text = if (hasPlayed) "$displayPts ن" else "لم يلعب",
                         color = ptsColor,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 10.sp
+                        fontWeight = if (hasPlayed) FontWeight.ExtraBold else FontWeight.Medium,
+                        fontSize = if (hasPlayed) 10.sp else 9.sp
                     )
                 }
             }
@@ -432,6 +468,7 @@ private fun SquadBenchCard(bench: List<SquadPlayerPick>) {
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 bench.forEach { pick ->
+                    val hasPlayed = pick.minutes > 0
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
@@ -455,10 +492,15 @@ private fun SquadBenchCard(bench: List<SquadPlayerPick>) {
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${pick.livePoints} ن",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (pick.livePoints > 0) VibrantEmerald else MaterialTheme.colorScheme.onSurfaceVariant
+                            text = if (hasPlayed) "${pick.livePoints} ن" else "لم يلعب",
+                            fontSize = if (hasPlayed) 10.sp else 9.sp,
+                            fontWeight = if (hasPlayed) FontWeight.ExtraBold else FontWeight.Normal,
+                            color = when {
+                                !hasPlayed -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                pick.livePoints > 0 -> VibrantEmerald
+                                pick.livePoints < 0 -> ElectricCoral
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                         )
                     }
                 }

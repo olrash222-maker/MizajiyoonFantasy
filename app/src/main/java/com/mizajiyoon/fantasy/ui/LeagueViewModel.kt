@@ -3,6 +3,7 @@ package com.mizajiyoon.fantasy.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.mizajiyoon.fantasy.data.FixtureDisplayItem
 import com.mizajiyoon.fantasy.data.FplEvent
 import com.mizajiyoon.fantasy.data.FplRepository
 import com.mizajiyoon.fantasy.data.GameweekHistory
@@ -44,7 +45,9 @@ data class LeagueUiState(
     val selectedSquadManager: StandingEntry? = null,
     val selectedSquadDetails: ManagerSquadDetails? = null,
     val isLoadingSquad: Boolean = false,
-    val squadError: String? = null
+    val squadError: String? = null,
+    val fixtures: List<FixtureDisplayItem> = emptyList(),
+    val isLoadingFixtures: Boolean = false
 )
 
 class LeagueViewModel(
@@ -68,6 +71,18 @@ class LeagueViewModel(
             while (isActive) {
                 delay(AUTO_REFRESH_INTERVAL_MS)
                 refresh()
+            }
+        }
+    }
+
+    fun loadFixtures() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingFixtures = true) }
+            try {
+                val items = repository.loadFixtures()
+                _uiState.update { it.copy(fixtures = items, isLoadingFixtures = false) }
+            } catch (_: Exception) {
+                _uiState.update { it.copy(isLoadingFixtures = false) }
             }
         }
     }
@@ -114,6 +129,7 @@ class LeagueViewModel(
                         selectedSquadManager = squadMgr
                     )
                 }
+                loadFixtures()
             } catch (_: Exception) {
                 val cached = repository.getCachedDashboard()
                 if (cached != null) {

@@ -34,8 +34,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DarkMode
@@ -46,10 +49,13 @@ import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -240,42 +246,42 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                 NavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    icon = { Icon(Icons.Default.Leaderboard, contentDescription = null) },
+                    icon = { Icon(Icons.Default.WorkspacePremium, contentDescription = null) },
                     label = { Text("الترتيب", fontSize = 10.sp, maxLines = 1) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 5,
                     onClick = { selectedTab = 5 },
-                    icon = { Icon(Icons.Default.Groups, contentDescription = null) },
+                    icon = { Icon(Icons.Default.Checkroom, contentDescription = null) },
                     label = { Text("التشكيلات", fontSize = 10.sp, maxLines = 1) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Default.Schedule, contentDescription = null) },
+                    icon = { Icon(Icons.Default.SportsSoccer, contentDescription = null) },
                     label = { Text("الجولة", fontSize = 10.sp, maxLines = 1) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Default.Star, contentDescription = null) },
+                    icon = { Icon(Icons.Default.Radar, contentDescription = null) },
                     label = { Text("الكشّاف", fontSize = 10.sp, maxLines = 1) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
-                    icon = { Icon(Icons.Default.CompareArrows, contentDescription = null) },
+                    icon = { Icon(Icons.Default.Bolt, contentDescription = null) },
                     label = { Text("1v1", fontSize = 10.sp, maxLines = 1) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 4,
                     onClick = { selectedTab = 4 },
-                    icon = { Icon(Icons.Default.EmojiEvents, contentDescription = null) },
+                    icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
                     label = { Text("الجوائز", fontSize = 10.sp, maxLines = 1) },
                     colors = navColors
                 )
