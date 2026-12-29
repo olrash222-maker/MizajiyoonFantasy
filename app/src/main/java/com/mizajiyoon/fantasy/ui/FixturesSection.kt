@@ -149,15 +149,16 @@ private fun FixtureMatchCard(
     fixture: FixtureDisplayItem,
     onClick: () -> Unit
 ) {
-    val isLive = fixture.started && !fixture.finished
+    val isFinished = fixture.finished || fixture.finishedProvisional
+    val isLive = fixture.started && !isFinished
     val statusText = when {
         isLive -> "مباشر 🔴 ${fixture.minutes}' • اضغط للتفاصيل"
-        fixture.finished -> "انتهت ✅ • اضغط لعرض الأهداف والأسيست"
+        isFinished -> "انتهت ✅ • اضغط لعرض الأهداف والأسيست"
         else -> formatFixtureKickoffSudan(fixture.kickoffTime)
     }
     val statusColor = when {
         isLive -> ElectricCoral
-        fixture.finished -> VibrantEmerald
+        isFinished -> VibrantEmerald
         else -> SkyBlue
     }
 
@@ -167,7 +168,7 @@ private fun FixtureMatchCard(
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = fixture.started || fixture.finished, onClick = onClick)
+            .clickable(enabled = fixture.started || isFinished, onClick = onClick)
     ) {
         Column(
             modifier = Modifier
@@ -204,7 +205,7 @@ private fun FixtureMatchCard(
                         .background(
                             when {
                                 isLive -> ElectricCoral.copy(alpha = 0.16f)
-                                fixture.finished -> MaterialTheme.colorScheme.surfaceVariant
+                                isFinished -> MaterialTheme.colorScheme.surfaceVariant
                                 else -> SunnyGold.copy(alpha = 0.18f)
                             }
                         )
@@ -222,7 +223,7 @@ private fun FixtureMatchCard(
                         fontSize = 15.sp,
                         color = when {
                             isLive -> ElectricCoral
-                            fixture.finished -> MaterialTheme.colorScheme.onSurface
+                            isFinished -> MaterialTheme.colorScheme.onSurface
                             else -> SunnyGold
                         }
                     )
@@ -265,7 +266,8 @@ private fun MatchDetailsSheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val isLive = fixture.started && !fixture.finished
+    val isFinished = fixture.finished || fixture.finishedProvisional
+    val isLive = fixture.started && !isFinished
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
