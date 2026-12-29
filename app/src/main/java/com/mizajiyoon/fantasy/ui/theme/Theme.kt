@@ -33,6 +33,11 @@ val DarkCardSurfaceTint = Color(0xFF1E363B)
 val DarkTextPrimary = Color(0xFFE8F3F1)
 val DarkTextSecondary = Color(0xFF9FB8BC)
 
+val ChangaFont = FontFamily(
+    Font(R.font.changa_bold, FontWeight.Bold),
+    Font(R.font.changa_extrabold, FontWeight.ExtraBold)
+)
+
 val IbmPlexArabic = FontFamily(
     Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
     Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
@@ -41,10 +46,10 @@ val IbmPlexArabic = FontFamily(
 )
 
 private val MizajiyoonTypography = Typography(
-    displayLarge = TextStyle(fontFamily = IbmPlexArabic, fontWeight = FontWeight.Bold, fontSize = 32.sp),
-    headlineMedium = TextStyle(fontFamily = IbmPlexArabic, fontWeight = FontWeight.Bold, fontSize = 22.sp),
-    titleLarge = TextStyle(fontFamily = IbmPlexArabic, fontWeight = FontWeight.Bold, fontSize = 18.sp),
-    titleMedium = TextStyle(fontFamily = IbmPlexArabic, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
+    displayLarge = TextStyle(fontFamily = ChangaFont, fontWeight = FontWeight.ExtraBold, fontSize = 32.sp),
+    headlineMedium = TextStyle(fontFamily = ChangaFont, fontWeight = FontWeight.Bold, fontSize = 22.sp),
+    titleLarge = TextStyle(fontFamily = ChangaFont, fontWeight = FontWeight.Bold, fontSize = 18.sp),
+    titleMedium = TextStyle(fontFamily = ChangaFont, fontWeight = FontWeight.Bold, fontSize = 16.sp),
     bodyLarge = TextStyle(fontFamily = IbmPlexArabic, fontWeight = FontWeight.Normal, fontSize = 15.sp),
     bodyMedium = TextStyle(fontFamily = IbmPlexArabic, fontWeight = FontWeight.Normal, fontSize = 13.sp),
     labelLarge = TextStyle(fontFamily = IbmPlexArabic, fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
