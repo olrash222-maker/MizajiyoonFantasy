@@ -1,6 +1,7 @@
 package com.mizajiyoon.fantasy.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,16 +13,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,9 +36,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mizajiyoon.fantasy.data.FixtureDisplayItem
+import com.mizajiyoon.fantasy.data.teamNameAr
 import com.mizajiyoon.fantasy.ui.theme.ElectricCoral
 import com.mizajiyoon.fantasy.ui.theme.SkyBlue
 import com.mizajiyoon.fantasy.ui.theme.SunnyGold
@@ -53,6 +61,8 @@ fun FixturesSection(
     var selectedEvent by remember(initialEventId) {
         mutableIntStateOf(initialEventId)
     }
+    var selectedFixture by remember { mutableStateOf<FixtureDisplayItem?>(null) }
+
     val matches = remember(fixtures, selectedEvent) {
         fixtures.filter { it.event == selectedEvent }
     }
@@ -113,19 +123,36 @@ fun FixturesSection(
 
             else -> {
                 matches.forEach { fixture ->
-                    FixtureMatchCard(fixture = fixture)
+                    FixtureMatchCard(
+                        fixture = fixture,
+                        onClick = {
+                            if (fixture.started || fixture.finished) {
+                                selectedFixture = fixture
+                            }
+                        }
+                    )
                 }
             }
         }
     }
+
+    selectedFixture?.let { match ->
+        MatchDetailsSheet(
+            fixture = match,
+            onDismiss = { selectedFixture = null }
+        )
+    }
 }
 
 @Composable
-private fun FixtureMatchCard(fixture: FixtureDisplayItem) {
+private fun FixtureMatchCard(
+    fixture: FixtureDisplayItem,
+    onClick: () -> Unit
+) {
     val isLive = fixture.started && !fixture.finished
     val statusText = when {
-        isLive -> "مباشر 🔴 ${fixture.minutes}'"
-        fixture.finished -> "انتهت ✅"
+        isLive -> "مباشر 🔴 ${fixture.minutes}' • اضغط للتفاصيل"
+        fixture.finished -> "انتهت ✅ • اضغط لعرض الأهداف والأسيست"
         else -> formatFixtureKickoffSudan(fixture.kickoffTime)
     }
     val statusColor = when {
@@ -138,7 +165,9 @@ private fun FixtureMatchCard(fixture: FixtureDisplayItem) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = fixture.started || fixture.finished, onClick = onClick)
     ) {
         Column(
             modifier = Modifier
@@ -159,9 +188,11 @@ private fun FixtureMatchCard(fixture: FixtureDisplayItem) {
                 ) {
                     JerseyIcon(teamShort = fixture.homeShort, size = 30.dp)
                     Text(
-                        text = fixture.homeShort,
+                        text = teamNameAr(fixture.homeShort),
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -204,9 +235,11 @@ private fun FixtureMatchCard(fixture: FixtureDisplayItem) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
                     Text(
-                        text = fixture.awayShort,
+                        text = teamNameAr(fixture.awayShort),
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     JerseyIcon(teamShort = fixture.awayShort, size = 30.dp)
@@ -221,6 +254,195 @@ private fun FixtureMatchCard(fixture: FixtureDisplayItem) {
                 color = statusColor,
                 textAlign = TextAlign.Center
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MatchDetailsSheet(
+    fixture: FixtureDisplayItem,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val isLive = fixture.started && !fixture.finished
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "تفاصيل المباراة • الجولة ${fixture.event}",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            // Scoreboard header
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        JerseyIcon(teamShort = fixture.homeShort, size = 48.dp)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = teamNameAr(fixture.homeShort),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "${fixture.homeScore ?: 0}  -  ${fixture.awayScore ?: 0}",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 28.sp,
+                            color = if (isLive) ElectricCoral else MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (isLive) "مباشر 🔴 ${fixture.minutes}'" else "انتهت ✅",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isLive) ElectricCoral else VibrantEmerald
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        JerseyIcon(teamShort = fixture.awayShort, size = 48.dp)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = teamNameAr(fixture.awayShort),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+            }
+
+            MatchStatBlock(
+                title = "مسجّلو الأهداف ⚽",
+                homeTeam = teamNameAr(fixture.homeShort),
+                awayTeam = teamNameAr(fixture.awayShort),
+                homeItems = fixture.goalsHome,
+                awayItems = fixture.goalsAway,
+                accent = VibrantEmerald
+            )
+
+            MatchStatBlock(
+                title = "صنّاع الأهداف (الأسيست) 🎯",
+                homeTeam = teamNameAr(fixture.homeShort),
+                awayTeam = teamNameAr(fixture.awayShort),
+                homeItems = fixture.assistsHome,
+                awayItems = fixture.assistsAway,
+                accent = SkyBlue
+            )
+
+            MatchStatBlock(
+                title = "نقاط البونص ⭐",
+                homeTeam = teamNameAr(fixture.homeShort),
+                awayTeam = teamNameAr(fixture.awayShort),
+                homeItems = fixture.bonusHome,
+                awayItems = fixture.bonusAway,
+                accent = SunnyGold
+            )
+        }
+    }
+}
+
+@Composable
+private fun MatchStatBlock(
+    title: String,
+    homeTeam: String,
+    awayTeam: String,
+    homeItems: List<String>,
+    awayItems: List<String>,
+    accent: Color
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = title,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                color = accent
+            )
+            if (homeItems.isEmpty() && awayItems.isEmpty()) {
+                Text(
+                    text = "لا توجد بيانات مسجّلة",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = homeTeam,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (homeItems.isEmpty()) {
+                            Text("—", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            homeItems.forEach { name ->
+                                Text(
+                                    text = "• $name",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = awayTeam,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (awayItems.isEmpty()) {
+                            Text("—", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            awayItems.forEach { name ->
+                                Text(
+                                    text = "• $name",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
