@@ -38,6 +38,8 @@ class FplRepository(
     private val memoryHistoryCache = mutableMapOf<Int, EntryHistoryResponse>()
     @Volatile
     private var memoryAllPlayersMap: Map<Int, ScoutPlayer> = emptyMap()
+    @Volatile
+    private var memoryTeamShortMap: Map<Int, String> = emptyMap()
 
     fun isDarkModeSaved(): Boolean = prefs?.getBoolean(KEY_DARK_MODE, false) ?: false
 
@@ -63,6 +65,7 @@ class FplRepository(
         val nextEvent = bootstrap.events.firstOrNull { it.isNext }
 
         val teamMap = bootstrap.teams.associateBy { it.id }
+        memoryTeamShortMap = bootstrap.teams.associate { it.id to it.shortName }
         val allPlayers = bootstrap.elements.map { p ->
             ScoutPlayer(
                 id = p.id,
@@ -282,21 +285,23 @@ class FplRepository(
         } catch (_: Exception) {
             emptyList()
         }
-        val livePointsMap = try {
-            api.getEventLive(eventId = eventId).elements.associate { it.id to it.stats.totalPoints }
+        val liveStatsMap = try {
+            api.getEventLive(eventId = eventId).elements.associate { it.id to it.stats }
         } catch (_: Exception) {
             emptyMap()
         }
 
         val resolvedPicks = picksResp.picks.mapNotNull { pick ->
             val player = memoryAllPlayersMap[pick.element] ?: return@mapNotNull null
+            val live = liveStatsMap[pick.element]
             SquadPlayerPick(
                 player = player,
                 position = pick.position,
                 multiplier = pick.multiplier,
                 isCaptain = pick.isCaptain,
                 isViceCaptain = pick.isViceCaptain,
-                livePoints = livePointsMap[pick.element] ?: 0
+                livePoints = live?.totalPoints ?: 0,
+                minutes = live?.minutes ?: 0
             )
         }.sortedBy { it.position }
 
@@ -327,6 +332,30 @@ class FplRepository(
             bench = bench,
             recentTransfers = eventTransfers
         )
+    }
+
+    suspend fun loadFixtures(): List<FixtureDisplayItem> {
+        if (memoryTeamShortMap.isEmpty()) {
+            val bootstrap = api.getBootstrapStatic()
+            memoryTeamShortMap = bootstrap.teams.associate { it.id to it.shortName }
+        }
+        return api.getFixtures()
+            .filter { it.event != null }
+            .map { f ->
+                FixtureDisplayItem(
+                    id = f.id,
+                    event = f.event ?: 0,
+                    homeShort = memoryTeamShortMap[f.teamH] ?: "H",
+                    awayShort = memoryTeamShortMap[f.teamA] ?: "A",
+                    homeScore = f.teamHScore,
+                    awayScore = f.teamAScore,
+                    kickoffTime = f.kickoffTime,
+                    started = f.started,
+                    finished = f.finished,
+                    minutes = f.minutes
+                )
+            }
+            .sortedWith(compareBy<FixtureDisplayItem> { it.event }.thenBy { it.kickoffTime ?: "" })
     }
 
     companion object {

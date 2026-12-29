@@ -117,7 +117,13 @@ data class LeagueConfig(
 )
 
 data class EntryHistoryResponse(
-    val current: List<GameweekHistory>
+    val current: List<GameweekHistory>,
+    val chips: List<ChipUsage> = emptyList()
+)
+
+data class ChipUsage(
+    val name: String,
+    val event: Int
 )
 
 data class GameweekHistory(
@@ -175,7 +181,8 @@ data class SquadPlayerPick(
     val multiplier: Int,
     val isCaptain: Boolean,
     val isViceCaptain: Boolean,
-    val livePoints: Int = 0
+    val livePoints: Int = 0,
+    val minutes: Int = 0
 )
 
 data class EventLiveResponse(
@@ -188,7 +195,34 @@ data class LiveElement(
 )
 
 data class LiveStats(
-    @SerializedName("total_points") val totalPoints: Int = 0
+    @SerializedName("total_points") val totalPoints: Int = 0,
+    val minutes: Int = 0
+)
+
+data class FplFixture(
+    val id: Int,
+    val event: Int? = null,
+    @SerializedName("team_h") val teamH: Int,
+    @SerializedName("team_a") val teamA: Int,
+    @SerializedName("team_h_score") val teamHScore: Int? = null,
+    @SerializedName("team_a_score") val teamAScore: Int? = null,
+    @SerializedName("kickoff_time") val kickoffTime: String? = null,
+    val started: Boolean = false,
+    val finished: Boolean = false,
+    val minutes: Int = 0
+)
+
+data class FixtureDisplayItem(
+    val id: Int,
+    val event: Int,
+    val homeShort: String,
+    val awayShort: String,
+    val homeScore: Int?,
+    val awayScore: Int?,
+    val kickoffTime: String?,
+    val started: Boolean,
+    val finished: Boolean,
+    val minutes: Int
 )
 
 data class ManagerTransferDetail(

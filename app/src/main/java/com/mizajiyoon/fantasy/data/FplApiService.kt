@@ -40,6 +40,9 @@ interface FplApiService {
         @Path("eventId") eventId: Int
     ): EventLiveResponse
 
+    @GET("fixtures/")
+    suspend fun getFixtures(): List<FplFixture>
+
     companion object {
         private const val BASE_URL = "https://fantasy.premierleague.com/api/"
 
