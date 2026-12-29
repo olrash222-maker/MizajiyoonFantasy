@@ -265,7 +265,7 @@ class FplRepository(
             memoryAllPlayersMap = bootstrap.elements.associate { p ->
                 p.id to ScoutPlayer(
                     id = p.id,
-                    name = p.webName,
+                    name = playerNameAr(p.webName),
                     teamShort = teamMap[p.team]?.shortName ?: "FPL",
                     positionType = p.elementType,
                     positionLabel = p.positionLabel,

@@ -111,5 +111,68 @@ private val PLAYER_NAMES_AR = mapOf(
 )
 
 fun playerNameAr(webName: String): String {
-    return PLAYER_NAMES_AR[webName.trim().lowercase()] ?: webName
+    val key = webName.trim().lowercase()
+    PLAYER_NAMES_AR[key]?.let { return it }
+    return transliterateToArabic(webName.trim())
+}
+
+private fun transliterateToArabic(input: String): String {
+    if (input.isEmpty()) return input
+    val result = StringBuilder()
+    val s = input.lowercase()
+    var i = 0
+    while (i < s.length) {
+        val rem = s.substring(i)
+        when {
+            rem.startsWith("sh") -> { result.append('ش'); i += 2 }
+            rem.startsWith("ch") -> { result.append("تش"); i += 2 }
+            rem.startsWith("th") -> { result.append('ث'); i += 2 }
+            rem.startsWith("ph") -> { result.append('ف'); i += 2 }
+            rem.startsWith("kh") -> { result.append('خ'); i += 2 }
+            rem.startsWith("gh") -> { result.append('غ'); i += 2 }
+            rem.startsWith("qu") -> { result.append("كو"); i += 2 }
+            rem.startsWith("ck") -> { result.append('ك'); i += 2 }
+            rem.startsWith("oo") -> { result.append('و'); i += 2 }
+            rem.startsWith("ee") -> { result.append('ي'); i += 2 }
+            rem.startsWith("ea") -> { result.append('ي'); i += 2 }
+            rem.startsWith("ai") -> { result.append('ي'); i += 2 }
+            rem.startsWith("au") -> { result.append('و'); i += 2 }
+            rem.startsWith("ou") -> { result.append('و'); i += 2 }
+            else -> {
+                val c = s[i]
+                when (c) {
+                    'a', 'á', 'à', 'â', 'ã', 'ä', 'å' -> result.append('ا')
+                    'b' -> result.append('ب')
+                    'c', 'ç' -> result.append(if (i + 1 < s.length && s[i + 1] in "eiy") 'س' else 'ك')
+                    'd' -> result.append('د')
+                    'e', 'é', 'è', 'ê', 'ë' -> if (i > 0 && i == s.length - 1) Unit else result.append('ي')
+                    'f' -> result.append('ف')
+                    'g' -> result.append('غ')
+                    'h' -> result.append('ه')
+                    'i', 'í', 'ì', 'î', 'ï' -> result.append('ي')
+                    'j' -> result.append('ج')
+                    'k' -> result.append('ك')
+                    'l' -> result.append('ل')
+                    'm' -> result.append('م')
+                    'n', 'ñ' -> result.append('ن')
+                    'o', 'ó', 'ò', 'ô', 'õ', 'ö', 'ø' -> result.append('و')
+                    'p' -> result.append('ب')
+                    'q' -> result.append('ك')
+                    'r' -> result.append('ر')
+                    's', 'ş', 'š' -> result.append('س')
+                    't' -> result.append('ت')
+                    'u', 'ú', 'ù', 'û', 'ü' -> result.append('و')
+                    'v' -> result.append('ف')
+                    'w' -> result.append('و')
+                    'x' -> result.append("كس")
+                    'y' -> result.append('ي')
+                    'z', 'ž' -> result.append('ز')
+                    ' ', '-', '.' -> result.append(c)
+                    else -> result.append(c)
+                }
+                i++
+            }
+        }
+    }
+    return result.toString()
 }
