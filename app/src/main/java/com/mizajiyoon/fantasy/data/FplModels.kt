@@ -94,7 +94,8 @@ data class ScoutPlayer(
     val form: Double,
     val epNext: Double = 0.0,
     val ppg: Double,
-    val selectedBy: String
+    val selectedBy: String,
+    val status: String = "a"
 ) {
     val scoutScore: Double get() = (epNext * 1.5) + form
 }
@@ -210,6 +211,8 @@ data class FplFixture(
     val started: Boolean = false,
     val finished: Boolean = false,
     @SerializedName("finished_provisional") val finishedProvisional: Boolean = false,
+    @SerializedName("team_h_difficulty") val teamHDifficulty: Int = 3,
+    @SerializedName("team_a_difficulty") val teamADifficulty: Int = 3,
     val minutes: Int = 0,
     val stats: List<FixtureStat> = emptyList()
 )
@@ -236,6 +239,8 @@ data class FixtureDisplayItem(
     val started: Boolean,
     val finished: Boolean,
     val finishedProvisional: Boolean = false,
+    val homeDifficulty: Int = 3,
+    val awayDifficulty: Int = 3,
     val minutes: Int,
     val goalsHome: List<String> = emptyList(),
     val goalsAway: List<String> = emptyList(),
