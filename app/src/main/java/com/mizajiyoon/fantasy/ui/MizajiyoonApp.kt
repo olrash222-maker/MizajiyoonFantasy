@@ -33,6 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -60,6 +61,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,6 +85,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,7 +95,9 @@ import com.mizajiyoon.fantasy.BuildConfig
 import com.mizajiyoon.fantasy.R
 import com.mizajiyoon.fantasy.data.FplEvent
 import com.mizajiyoon.fantasy.data.LeagueAward
+import com.mizajiyoon.fantasy.data.LeagueConfig
 import com.mizajiyoon.fantasy.data.ScoutPlayer
+import com.mizajiyoon.fantasy.data.SmartLineup
 import com.mizajiyoon.fantasy.data.StandingEntry
 import com.mizajiyoon.fantasy.ui.theme.AppBackground
 import com.mizajiyoon.fantasy.ui.theme.CardSurface
@@ -115,6 +120,7 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
     var showAddManagerDialog by remember { mutableStateOf(false) }
+    var showAdminDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = AppBackground,
@@ -151,6 +157,13 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = { showAdminDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Default.AdminPanelSettings,
+                            contentDescription = "لوحة الأدمن",
+                            tint = Color.White
+                        )
+                    }
                     IconButton(onClick = { viewModel.refresh() }) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
@@ -374,7 +387,118 @@ private fun AddManagerDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun StandingsTab(standings: List<StandingEntry>) {
+private fun AdminPanelDialog(
+    config: LeagueConfig,
+    onSavePreview: (String, String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    var pinInput by remember { mutableStateOf("") }
+    var unlocked by remember { mutableStateOf(false) }
+    var pinError by remember { mutableStateOf(false) }
+    var announcement by remember { mutableStateOf(config.announcement) }
+    var captainNote by remember { mutableStateOf(config.adminCaptainNote) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = CardSurface,
+        title = {
+            Text(
+                text = if (unlocked) "لوحة تحكم الأدمن ⚙️" else "دخول الأدمن 🔒",
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+        },
+        text = {
+            if (!unlocked) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "أدخل رمز الأدمن (الافتراضي: 1020):",
+                        fontSize = 13.sp,
+                        color = TextSecondary
+                    )
+                    OutlinedTextField(
+                        value = pinInput,
+                        onValueChange = {
+                            pinInput = it
+                            pinError = false
+                        },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        label = { Text("رمز PIN") },
+                        isError = pinError,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (pinError) {
+                        Text("الرمز غير صحيح", color = ElectricCoral, fontSize = 12.sp)
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = announcement,
+                        onValueChange = { announcement = it },
+                        label = { Text("رسالة / إعلان الجولة") },
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 3
+                    )
+                    OutlinedTextField(
+                        value = captainNote,
+                        onValueChange = { captainNote = it },
+                        label = { Text("توصية الكابتن / المخضرمين") },
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 3
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val url = "https://github.com/olrash222-maker/MizajiyoonFantasy/edit/main/league_config.json"
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("نشر التعديل للجميع عبر GitHub", color = DeepTeal, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (!unlocked) {
+                Button(
+                    onClick = {
+                        if (pinInput == config.adminPin) {
+                            unlocked = true
+                        } else {
+                            pinError = true
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald)
+                ) {
+                    Text("دخول")
+                }
+            } else {
+                Button(
+                    onClick = {
+                        onSavePreview(announcement, captainNote)
+                        Toast.makeText(context, "تم تحديث المعاينة!", Toast.LENGTH_SHORT).show()
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald)
+                ) {
+                    Text("حفظ ومعاينة")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إغلاق", color = TextSecondary)
+            }
+        }
+    )
+}
+
+@Composable
+private fun StandingsTab(standings: List<StandingEntry>, announcement: String) {
     val leaderPoints = standings.firstOrNull()?.total?.coerceAtLeast(1) ?: 1
     val topThree = standings.take(3)
 
@@ -382,6 +506,30 @@ private fun StandingsTab(standings: List<StandingEntry>) {
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (announcement.isNotBlank()) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = SunnyGold.copy(alpha = 0.18f)),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("📢", fontSize = 18.sp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = announcement,
+                            color = Color(0xFF4E3400),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+            }
+        }
+
         if (topThree.isNotEmpty()) {
             item {
                 PodiumCard(topThree)
@@ -759,7 +907,12 @@ private fun StatBadge(label: String, value: String, color: Color) {
 }
 
 @Composable
-private fun ScoutTab(players: List<ScoutPlayer>) {
+private fun ScoutTab(
+    players: List<ScoutPlayer>,
+    smartLineup: SmartLineup?,
+    captainNote: String
+) {
+    var mode by remember { mutableIntStateOf(0) } // 0 = Smart Lineup Pitch, 1 = All Players List
     var selectedPos by remember { mutableIntStateOf(0) }
     var sortBy by remember { mutableIntStateOf(0) }
 
@@ -775,50 +928,218 @@ private fun ScoutTab(players: List<ScoutPlayer>) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val positions = listOf(0 to "الكل", 1 to "حارس", 2 to "مدافع", 3 to "وسط", 4 to "هجوم")
-            positions.forEach { (id, label) ->
-                FilterChip(
-                    selected = selectedPos == id,
-                    onClick = { selectedPos = id },
-                    label = { Text(label, fontWeight = FontWeight.SemiBold) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = VibrantEmerald,
-                        selectedLabelColor = Color.White
+            FilterChip(
+                selected = mode == 0,
+                onClick = { mode = 0 },
+                label = { Text("التشكيلة الذكية ⚽", fontWeight = FontWeight.Bold) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = VibrantEmerald,
+                    selectedLabelColor = Color.White
+                ),
+                modifier = Modifier.weight(1f)
+            )
+            FilterChip(
+                selected = mode == 1,
+                onClick = { mode = 1 },
+                label = { Text("أفضل اللاعبين 🔥", fontWeight = FontWeight.Bold) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = DeepTeal,
+                    selectedLabelColor = Color.White
+                ),
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        if (mode == 0 && smartLineup != null) {
+            SmartLineupPitchView(smartLineup, captainNote)
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val positions = listOf(0 to "الكل", 1 to "حارس", 2 to "مدافع", 3 to "وسط", 4 to "هجوم")
+                positions.forEach { (id, label) ->
+                    FilterChip(
+                        selected = selectedPos == id,
+                        onClick = { selectedPos = id },
+                        label = { Text(label, fontWeight = FontWeight.SemiBold) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = VibrantEmerald,
+                            selectedLabelColor = Color.White
+                        )
                     )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("ترتيب حسب:", fontSize = 12.sp, color = TextSecondary)
+                FilterChip(
+                    selected = sortBy == 0,
+                    onClick = { sortBy = 0 },
+                    label = { Text("الفورمة 🔥", fontSize = 12.sp) }
                 )
+                FilterChip(
+                    selected = sortBy == 1,
+                    onClick = { sortBy = 1 },
+                    label = { Text("إجمالي النقاط ⭐", fontSize = 12.sp) }
+                )
+            }
+
+            LazyColumn(
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(filtered.take(30), key = { it.id }) { player ->
+                    ScoutPlayerRow(player)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 92.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (captainNote.isNotBlank()) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = CardSurfaceTint),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "💡 $captainNote",
+                        color = DeepTeal,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
             }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("ترتيب حسب:", fontSize = 12.sp, color = TextSecondary)
-            FilterChip(
-                selected = sortBy == 0,
-                onClick = { sortBy = 0 },
-                label = { Text("الفورمة 🔥", fontSize = 12.sp) }
-            )
-            FilterChip(
-                selected = sortBy == 1,
-                onClick = { sortBy = 1 },
-                label = { Text("إجمالي النقاط ⭐", fontSize = 12.sp) }
-            )
-        }
+        item {
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color(0xFF00A86B), Color(0xFF007A4D))
+                            )
+                        )
+                        .padding(vertical = 18.dp, horizontal = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "تشكيلة الجولة الذكية (3-4-3) • التكلفة: £${"%.1f".format(lineup.totalCost)}m",
+                        color = SunnyGold,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
 
-        LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(filtered.take(30), key = { it.id }) { player ->
-                ScoutPlayerRow(player)
+                    lineup.gk?.let {
+                        PitchRow(listOf(it), lineup.captain?.id, lineup.viceCaptain?.id)
+                    }
+                    PitchRow(lineup.defenders, lineup.captain?.id, lineup.viceCaptain?.id)
+                    PitchRow(lineup.midfielders, lineup.captain?.id, lineup.viceCaptain?.id)
+                    PitchRow(lineup.forwards, lineup.captain?.id, lineup.viceCaptain?.id)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PitchRow(
+    players: List<ScoutPlayer>,
+    captainId: Int?,
+    viceId: Int?
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        players.forEach { player ->
+            val isCaptain = player.id == captainId
+            val isVice = player.id == viceId
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .width(80.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.16f))
+                    .padding(vertical = 8.dp, horizontal = 4.dp)
+            ) {
+                Box(contentAlignment = Alignment.TopEnd) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = player.teamShort,
+                            color = DeepTeal,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 10.sp
+                        )
+                    }
+                    if (isCaptain || isVice) {
+                        Box(
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clip(CircleShape)
+                                .background(if (isCaptain) SunnyGold else SkyBlue),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (isCaptain) "C" else "V",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.Black
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = player.name,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "توقع ${player.epNext} ن",
+                    color = SunnyGold,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }

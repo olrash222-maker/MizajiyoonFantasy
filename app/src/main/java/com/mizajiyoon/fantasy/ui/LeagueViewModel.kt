@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.mizajiyoon.fantasy.data.FplEvent
 import com.mizajiyoon.fantasy.data.FplRepository
 import com.mizajiyoon.fantasy.data.LeagueAward
+import com.mizajiyoon.fantasy.data.LeagueConfig
 import com.mizajiyoon.fantasy.data.ScoutPlayer
+import com.mizajiyoon.fantasy.data.SmartLineup
 import com.mizajiyoon.fantasy.data.StandingEntry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +24,8 @@ data class LeagueUiState(
     val nextEvent: FplEvent? = null,
     val awards: List<LeagueAward> = emptyList(),
     val scoutPlayers: List<ScoutPlayer> = emptyList(),
+    val smartLineup: SmartLineup? = null,
+    val config: LeagueConfig = LeagueConfig(),
     val firstManager: StandingEntry? = null,
     val secondManager: StandingEntry? = null
 )
@@ -59,6 +63,8 @@ class LeagueViewModel(
                         nextEvent = data.nextEvent,
                         awards = data.awards,
                         scoutPlayers = data.scoutPlayers,
+                        smartLineup = data.smartLineup,
+                        config = data.config,
                         firstManager = first,
                         secondManager = second
                     )
@@ -80,5 +86,16 @@ class LeagueViewModel(
 
     fun selectSecondManager(entry: StandingEntry) {
         _uiState.update { it.copy(secondManager = entry) }
+    }
+
+    fun updateLocalConfig(announcement: String, captainNote: String) {
+        _uiState.update {
+            it.copy(
+                config = it.config.copy(
+                    announcement = announcement,
+                    adminCaptainNote = captainNote
+                )
+            )
+        }
     }
 }

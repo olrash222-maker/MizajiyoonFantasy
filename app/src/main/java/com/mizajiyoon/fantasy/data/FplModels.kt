@@ -64,12 +64,14 @@ data class FplPlayer(
     @SerializedName("now_cost") val nowCost: Int,
     @SerializedName("total_points") val totalPoints: Int,
     val form: String,
+    @SerializedName("ep_next") val epNext: String = "0.0",
     @SerializedName("points_per_game") val pointsPerGame: String,
     @SerializedName("selected_by_percent") val selectedByPercent: String,
     val status: String
 ) {
     val price: Double get() = nowCost / 10.0
     val formValue: Double get() = form.toDoubleOrNull() ?: 0.0
+    val epNextValue: Double get() = epNext.toDoubleOrNull() ?: 0.0
     val ppgValue: Double get() = pointsPerGame.toDoubleOrNull() ?: 0.0
     val positionLabel: String
         get() = when (elementType) {
@@ -90,8 +92,28 @@ data class ScoutPlayer(
     val price: Double,
     val totalPoints: Int,
     val form: Double,
+    val epNext: Double = 0.0,
     val ppg: Double,
     val selectedBy: String
+) {
+    val scoutScore: Double get() = (epNext * 1.5) + form
+}
+
+data class SmartLineup(
+    val gk: ScoutPlayer?,
+    val defenders: List<ScoutPlayer>,
+    val midfielders: List<ScoutPlayer>,
+    val forwards: List<ScoutPlayer>,
+    val captain: ScoutPlayer?,
+    val viceCaptain: ScoutPlayer?,
+    val totalCost: Double
+)
+
+data class LeagueConfig(
+    val announcement: String = "يا جماعة الديدلاين قرب.. لا تنسوا تضبطوا الكابتن! 🔥⚽",
+    val adminCaptainNote: String = "تابعوا تبويب التشكيلة الذكية لاختيار أفضل كابتن لهذه الجولة.",
+    val adminPin: String = "1020",
+    val whatsappInvite: String = ""
 )
 
 data class EntryHistoryResponse(
