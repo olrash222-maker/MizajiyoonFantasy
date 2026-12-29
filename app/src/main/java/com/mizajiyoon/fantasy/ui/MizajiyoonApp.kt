@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -82,6 +83,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -125,7 +127,7 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                             contentDescription = "شعار دوري فانتازي المزاجيين",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(42.dp)
                                 .clip(CircleShape)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -373,63 +375,133 @@ private fun AddManagerDialog(onDismiss: () -> Unit) {
 
 @Composable
 private fun StandingsTab(standings: List<StandingEntry>) {
+    val leaderPoints = standings.firstOrNull()?.total?.coerceAtLeast(1) ?: 1
+    val topThree = standings.take(3)
+
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        standings.firstOrNull()?.let { leader ->
+        if (topThree.isNotEmpty()) {
             item {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(VibrantEmerald, DeepTeal)
-                                )
-                            )
-                            .padding(16.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = "👑", fontSize = 32.sp)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "متصدر المزاجيين",
-                                    color = SunnyGold,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
-                                )
-                                Text(
-                                    text = leader.entryName,
-                                    color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 18.sp
-                                )
-                            }
-                            Text(
-                                text = "${leader.total} ن",
-                                color = Color.White,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 22.sp
-                            )
-                        }
-                    }
-                }
+                PodiumCard(topThree)
             }
         }
 
         items(standings, key = { it.entry }) { item ->
-            StandingRow(item)
+            StandingRow(entry = item, leaderPoints = leaderPoints)
         }
     }
 }
 
 @Composable
-private fun StandingRow(entry: StandingEntry) {
+private fun PodiumCard(topThree: List<StandingEntry>) {
+    val first = topThree.getOrNull(0)
+    val second = topThree.getOrNull(1)
+    val third = topThree.getOrNull(2)
+
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(VibrantEmerald, DeepTeal)
+                    )
+                )
+                .padding(horizontal = 12.dp, vertical = 18.dp)
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "🏆 منصة تتويج المزاجيين",
+                    color = SunnyGold,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    if (second != null) {
+                        PodiumSpot(
+                            entry = second,
+                            medal = "🥈",
+                            ringColor = Color(0xFFE0E6E8),
+                            avatarSize = 54.dp,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (first != null) {
+                        PodiumSpot(
+                            entry = first,
+                            medal = "👑",
+                            ringColor = SunnyGold,
+                            avatarSize = 72.dp,
+                            modifier = Modifier.weight(1.2f)
+                        )
+                    }
+                    if (third != null) {
+                        PodiumSpot(
+                            entry = third,
+                            medal = "🥉",
+                            ringColor = Color(0xFFFFA07A),
+                            avatarSize = 50.dp,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PodiumSpot(
+    entry: StandingEntry,
+    medal: String,
+    ringColor: Color,
+    avatarSize: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = medal, fontSize = if (entry.rank == 1) 24.sp else 18.sp)
+        Spacer(modifier = Modifier.height(2.dp))
+        ManagerAvatar(
+            entry = entry,
+            size = avatarSize,
+            borderColor = ringColor,
+            borderWidth = 3.dp
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = entry.playerName.split(" ").firstOrNull() ?: entry.entryName,
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            fontSize = if (entry.rank == 1) 14.sp else 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = "${entry.total} ن",
+            color = SunnyGold,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = if (entry.rank == 1) 16.sp else 13.sp
+        )
+    }
+}
+
+@Composable
+private fun StandingRow(entry: StandingEntry, leaderPoints: Int) {
     val badgeColor = when (entry.rank) {
         1 -> SunnyGold
         2 -> VibrantEmerald
@@ -446,72 +518,115 @@ private fun StandingRow(entry: StandingEntry) {
         entry.rankDelta < 0 -> ElectricCoral
         else -> TextSecondary
     }
+    val gap = leaderPoints - entry.total
+    val progress = (entry.total.toFloat() / leaderPoints.toFloat()).coerceIn(0.08f, 1f)
 
     Card(
         colors = CardDefaults.cardColors(containerColor = CardSurface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        shape = RoundedCornerShape(18.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(badgeColor.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "${entry.rank}",
-                    fontWeight = FontWeight.ExtraBold,
-                    color = badgeColor
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = entry.entryName,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(badgeColor.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = entry.playerName,
-                        fontSize = 12.sp,
-                        color = TextSecondary,
+                        text = "${entry.rank}",
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 13.sp,
+                        color = badgeColor
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                ManagerAvatar(
+                    entry = entry,
+                    size = 44.dp,
+                    borderColor = badgeColor,
+                    borderWidth = 2.dp
+                )
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = entry.entryName,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = entry.playerName,
+                            fontSize = 12.sp,
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = deltaText,
+                            fontSize = 12.sp,
+                            color = deltaColor,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = deltaText,
+                        text = "${entry.total}",
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 19.sp,
+                        color = DeepTeal
+                    )
+                    Text(
+                        text = "الجولة: ${entry.eventTotal}",
                         fontSize = 12.sp,
-                        color = deltaColor,
-                        fontWeight = FontWeight.Bold
+                        color = VibrantEmerald,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
 
-            Column(horizontalAlignment = Alignment.End) {
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(CardSurfaceTint)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progress)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(badgeColor)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${entry.total}",
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 18.sp,
-                    color = DeepTeal
-                )
-                Text(
-                    text = "الجولة: ${entry.eventTotal}",
-                    fontSize = 12.sp,
-                    color = TextSecondary
+                    text = if (gap == 0) "المتصدر ⭐" else "-$gap ن",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (gap == 0) SunnyGold else TextSecondary
                 )
             }
         }
@@ -537,8 +652,8 @@ private fun GameweekTab(
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardSurface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                shape = RoundedCornerShape(18.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
@@ -563,7 +678,8 @@ private fun GameweekTab(
         next?.let { event ->
             item {
                 Card(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Box(
@@ -574,7 +690,7 @@ private fun GameweekTab(
                                     colors = listOf(RoyalPurple, SkyBlue)
                                 )
                             )
-                            .padding(18.dp)
+                            .padding(20.dp)
                     ) {
                         Column {
                             Text(
@@ -624,7 +740,7 @@ private fun StatBadge(label: String, value: String, color: Color) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(color.copy(alpha = 0.12f))
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
@@ -644,8 +760,8 @@ private fun StatBadge(label: String, value: String, color: Color) {
 
 @Composable
 private fun ScoutTab(players: List<ScoutPlayer>) {
-    var selectedPos by remember { mutableIntStateOf(0) } // 0 = all
-    var sortBy by remember { mutableIntStateOf(0) } // 0 = form, 1 = total points
+    var selectedPos by remember { mutableIntStateOf(0) }
+    var sortBy by remember { mutableIntStateOf(0) }
 
     val filtered = remember(players, selectedPos, sortBy) {
         val posFiltered = if (selectedPos == 0) players else players.filter { it.positionType == selectedPos }
@@ -720,60 +836,99 @@ private fun ScoutPlayerRow(player: ScoutPlayer) {
 
     Card(
         colors = CardDefaults.cardColors(containerColor = CardSurface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(posColor.copy(alpha = 0.16f))
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                    .width(6.dp)
+                    .height(74.dp)
+                    .background(posColor)
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = player.positionLabel,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = posColor
-                )
-            }
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = player.name,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = player.teamShort,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = posColor
+                        )
+                        if (player.form >= 6.0) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(ElectricCoral.copy(alpha = 0.14f))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "🔥 نار",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ElectricCoral
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(SunnyGold.copy(alpha = 0.2f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "£${player.price}m",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF7A5200)
+                            )
+                        }
+                        Text(
+                            text = "${player.positionLabel} • ${player.selectedBy}%",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
 
-            Spacer(modifier = Modifier.width(10.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "${player.name} (${player.teamShort})",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "السعر: £${player.price}m • الملكية: ${player.selectedBy}%",
-                    fontSize = 12.sp,
-                    color = TextSecondary
-                )
-            }
-
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "فورمة ${player.form}",
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 14.sp,
-                    color = VibrantEmerald
-                )
-                Text(
-                    text = "${player.totalPoints} نقطة",
-                    fontSize = 12.sp,
-                    color = DeepTeal
-                )
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "${player.form}",
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 20.sp,
+                        color = VibrantEmerald
+                    )
+                    Text(
+                        text = "${player.totalPoints} نقطة",
+                        fontSize = 11.sp,
+                        color = DeepTeal,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
     }
@@ -787,51 +942,150 @@ private fun CompareTab(
     onSelectFirst: (StandingEntry) -> Unit,
     onSelectSecond: (StandingEntry) -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        ManagerSelector("الفريق الأول", first, standings, onSelectFirst)
-        ManagerSelector("الفريق الثاني", second, standings, onSelectSecond)
+        item { ManagerSelector("الفريق الأول", first, standings, onSelectFirst) }
+        item { ManagerSelector("الفريق الثاني", second, standings, onSelectSecond) }
 
         if (first != null && second != null) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = CardSurface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = CardSurface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    CompareRow("إجمالي النقاط", "${first.total}", "${second.total}")
-                    CompareRow("نقاط الجولة", "${first.eventTotal}", "${second.eventTotal}")
-                    CompareRow("الترتيب", "#${first.rank}", "#${second.rank}")
-                    val diff = first.total - second.total
-                    val summary = when {
-                        diff > 0 -> "${first.entryName} متفوق بفارق +$diff نقطة"
-                        diff < 0 -> "${second.entryName} متفوق بفارق +${-diff} نقطة"
-                        else -> "تعادل تام!"
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(CardSurfaceTint)
-                            .padding(12.dp),
-                        contentAlignment = Alignment.Center
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Text(
-                            text = summary,
-                            color = DeepTeal,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                ManagerAvatar(entry = first, size = 64.dp, borderColor = VibrantEmerald, borderWidth = 3.dp)
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = first.playerName.split(" ").firstOrNull() ?: first.entryName,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.linearGradient(listOf(SunnyGold, ElectricCoral))
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "VS",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 14.sp
+                                )
+                            }
+
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                ManagerAvatar(entry = second, size = 64.dp, borderColor = RoyalPurple, borderWidth = 3.dp)
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = second.playerName.split(" ").firstOrNull() ?: second.entryName,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        CompareBarRow("إجمالي النقاط", first.total, second.total)
+                        CompareBarRow("نقاط الجولة", first.eventTotal, second.eventTotal)
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("#${first.rank}", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = VibrantEmerald)
+                            Text("الترتيب العام", fontSize = 13.sp, color = TextSecondary)
+                            Text("#${second.rank}", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = RoyalPurple)
+                        }
+
+                        val diff = first.total - second.total
+                        val summary = when {
+                            diff > 0 -> "${first.entryName} متفوق بفارق +$diff نقطة"
+                            diff < 0 -> "${second.entryName} متفوق بفارق +${-diff} نقطة"
+                            else -> "تعادل تام!"
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(CardSurfaceTint)
+                                .padding(12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = summary,
+                                color = DeepTeal,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CompareBarRow(label: String, left: Int, right: Int) {
+    val total = (left + right).coerceAtLeast(1).toFloat()
+    val leftRatio = (left / total).coerceIn(0.1f, 0.9f)
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("$left", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = VibrantEmerald)
+            Text(label, fontSize = 13.sp, color = TextSecondary)
+            Text("$right", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = RoyalPurple)
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(4.dp))
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(leftRatio)
+                    .fillMaxHeight()
+                    .background(VibrantEmerald)
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f - leftRatio)
+                    .fillMaxHeight()
+                    .background(RoyalPurple)
+            )
         }
     }
 }
@@ -849,7 +1103,7 @@ private fun ManagerSelector(
         OutlinedButton(
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(14.dp)
         ) {
             Text(
                 text = "$label: ${selected?.entryName ?: "اختر فريقاً"}",
@@ -865,7 +1119,7 @@ private fun ManagerSelector(
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text("${option.rank}. ${option.entryName}") },
+                    text = { Text("${option.rank}. ${option.entryName} (${option.playerName})") },
                     onClick = {
                         onSelect(option)
                         expanded = false
@@ -877,51 +1131,56 @@ private fun ManagerSelector(
 }
 
 @Composable
-private fun CompareRow(label: String, leftValue: String, rightValue: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = leftValue, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = VibrantEmerald)
-        Text(text = label, fontSize = 13.sp, color = TextSecondary)
-        Text(text = rightValue, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = RoyalPurple)
-    }
-}
-
-@Composable
 private fun AwardsTab(awards: List<LeagueAward>) {
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(awards) { award ->
+            val gradient = when (award.title) {
+                "ملك الجولة" -> listOf(SunnyGold.copy(alpha = 0.25f), CardSurface)
+                "المنحوس" -> listOf(ElectricCoral.copy(alpha = 0.18f), CardSurface)
+                "الصاروخ الصاعد" -> listOf(VibrantEmerald.copy(alpha = 0.20f), CardSurface)
+                "السقوط الحر" -> listOf(SkyBlue.copy(alpha = 0.18f), CardSurface)
+                else -> listOf(RoyalPurple.copy(alpha = 0.18f), CardSurface)
+            }
+
             Card(
-                colors = CardDefaults.cardColors(containerColor = CardSurface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                shape = RoundedCornerShape(18.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .background(Brush.horizontalGradient(gradient))
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(text = award.emoji, fontSize = 34.sp)
+                    Box(contentAlignment = Alignment.BottomEnd) {
+                        ManagerAvatar(
+                            entry = award.entry,
+                            size = 54.dp,
+                            borderColor = SunnyGold,
+                            borderWidth = 2.dp
+                        )
+                        Text(text = award.emoji, fontSize = 18.sp)
+                    }
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = award.title,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp,
                             color = DeepTeal
                         )
                         Text(
                             text = award.entry.entryName,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp,
-                            color = TextPrimary
+                            fontSize = 14.sp,
+                            color = TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = award.subtitle,
@@ -932,7 +1191,8 @@ private fun AwardsTab(awards: List<LeagueAward>) {
                     Text(
                         text = award.highlightValue,
                         fontWeight = FontWeight.ExtraBold,
-                        color = VibrantEmerald
+                        color = VibrantEmerald,
+                        fontSize = 14.sp
                     )
                 }
             }
