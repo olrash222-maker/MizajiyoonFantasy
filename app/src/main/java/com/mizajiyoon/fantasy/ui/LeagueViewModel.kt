@@ -1,9 +1,11 @@
 package com.mizajiyoon.fantasy.ui
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mizajiyoon.fantasy.data.FplEvent
 import com.mizajiyoon.fantasy.data.FplRepository
+import com.mizajiyoon.fantasy.data.GameweekHistory
 import com.mizajiyoon.fantasy.data.LeagueAward
 import com.mizajiyoon.fantasy.data.LeagueConfig
 import com.mizajiyoon.fantasy.data.ScoutPlayer
@@ -17,6 +19,9 @@ import kotlinx.coroutines.launch
 
 data class LeagueUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
+    val isOfflineCache: Boolean = false,
+    val isDarkMode: Boolean = false,
     val error: String? = null,
     val leagueName: String = "دوري فانتازي المزاجيين",
     val standings: List<StandingEntry> = emptyList(),
@@ -27,12 +32,18 @@ data class LeagueUiState(
     val smartLineup: SmartLineup? = null,
     val config: LeagueConfig = LeagueConfig(),
     val firstManager: StandingEntry? = null,
-    val secondManager: StandingEntry? = null
+    val secondManager: StandingEntry? = null,
+    val selectedManagerForDetails: StandingEntry? = null,
+    val selectedManagerHistory: List<GameweekHistory> = emptyList(),
+    val isLoadingManagerHistory: Boolean = false,
+    val managerHistoryError: String? = null
 )
 
 class LeagueViewModel(
-    private val repository: FplRepository = FplRepository()
-) : ViewModel() {
+    application: Application
+) : AndroidViewModel(application) {
+
+    private val repository: FplRepository = FplRepository(context = application)
 
     private val _uiState = MutableStateFlow(LeagueUiState())
     val uiState: StateFlow<LeagueUiState> = _uiState.asStateFlow()
@@ -43,7 +54,14 @@ class LeagueViewModel(
 
     fun refresh() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            val hasData = _uiState.value.standings.isNotEmpty()
+            _uiState.update {
+                it.copy(
+                    isLoading = !hasData,
+                    isRefreshing = hasData,
+                    error = null
+                )
+            }
             try {
                 val data = repository.loadDashboard()
                 _uiState.update { current ->
@@ -56,6 +74,8 @@ class LeagueViewModel(
 
                     current.copy(
                         isLoading = false,
+                        isRefreshing = false,
+                        isOfflineCache = false,
                         error = null,
                         leagueName = data.leagueName,
                         standings = data.standings,
@@ -69,14 +89,95 @@ class LeagueViewModel(
                         secondManager = second
                     )
                 }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
+                val cached = repository.getCachedDashboard()
+                if (cached != null) {
+                    _uiState.update { current ->
+                        val first = current.firstManager?.let { prev ->
+                            cached.standings.find { it.entry == prev.entry }
+                        } ?: cached.standings.getOrNull(0)
+                        val second = current.secondManager?.let { prev ->
+                            cached.standings.find { it.entry == prev.entry }
+                        } ?: cached.standings.getOrNull(1)
+
+                        current.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            isOfflineCache = true,
+                            error = null,
+                            leagueName = cached.leagueName,
+                            standings = cached.standings,
+                            currentEvent = cached.currentEvent,
+                            nextEvent = cached.nextEvent,
+                            awards = cached.awards,
+                            scoutPlayers = cached.scoutPlayers,
+                            smartLineup = cached.smartLineup,
+                            config = cached.config,
+                            firstManager = first,
+                            secondManager = second
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            error = "تعذر تحميل بيانات الدوري. تأكد من الاتصال بالإنترنت."
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun toggleDarkMode() {
+        _uiState.update { it.copy(isDarkMode = !it.isDarkMode) }
+    }
+
+    fun openManagerDetails(entry: StandingEntry) {
+        _uiState.update {
+            it.copy(
+                selectedManagerForDetails = entry,
+                selectedManagerHistory = emptyList(),
+                isLoadingManagerHistory = true,
+                managerHistoryError = null
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val response = repository.loadEntryHistory(entry.entry)
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = "تعذر تحميل بيانات الدوري. تأكد من الاتصال بالإنترنت."
+                        selectedManagerHistory = response.current,
+                        isLoadingManagerHistory = false,
+                        managerHistoryError = null
+                    )
+                }
+            } catch (_: Exception) {
+                val cached = repository.getCachedEntryHistory(entry.entry)
+                _uiState.update {
+                    it.copy(
+                        selectedManagerHistory = cached?.current.orEmpty(),
+                        isLoadingManagerHistory = false,
+                        managerHistoryError = if (cached != null) {
+                            "يتم عرض آخر نسخة محفوظة (بدون إنترنت)."
+                        } else {
+                            "تعذر تحميل سجل المدرب. تأكد من الاتصال بالإنترنت."
+                        }
                     )
                 }
             }
+        }
+    }
+
+    fun dismissManagerDetails() {
+        _uiState.update {
+            it.copy(
+                selectedManagerForDetails = null,
+                selectedManagerHistory = emptyList(),
+                isLoadingManagerHistory = false,
+                managerHistoryError = null
+            )
         }
     }
 
