@@ -1,10 +1,19 @@
 package com.mizajiyoon.fantasy.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import com.mizajiyoon.fantasy.R
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,29 +28,40 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CompareArrows
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Leaderboard
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -54,30 +74,48 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.mizajiyoon.fantasy.BuildConfig
+import com.mizajiyoon.fantasy.R
 import com.mizajiyoon.fantasy.data.FplEvent
 import com.mizajiyoon.fantasy.data.LeagueAward
+import com.mizajiyoon.fantasy.data.ScoutPlayer
 import com.mizajiyoon.fantasy.data.StandingEntry
+import com.mizajiyoon.fantasy.ui.theme.AppBackground
 import com.mizajiyoon.fantasy.ui.theme.CardSurface
-import com.mizajiyoon.fantasy.ui.theme.CardSurfaceElevated
-import com.mizajiyoon.fantasy.ui.theme.DangerRed
-import com.mizajiyoon.fantasy.ui.theme.GoldAccent
-import com.mizajiyoon.fantasy.ui.theme.PitchDark
-import com.mizajiyoon.fantasy.ui.theme.PitchGreen
+import com.mizajiyoon.fantasy.ui.theme.CardSurfaceTint
+import com.mizajiyoon.fantasy.ui.theme.DeepTeal
+import com.mizajiyoon.fantasy.ui.theme.ElectricCoral
+import com.mizajiyoon.fantasy.ui.theme.RoyalPurple
+import com.mizajiyoon.fantasy.ui.theme.SkyBlue
+import com.mizajiyoon.fantasy.ui.theme.SunnyGold
+import com.mizajiyoon.fantasy.ui.theme.TextPrimary
 import com.mizajiyoon.fantasy.ui.theme.TextSecondary
+import com.mizajiyoon.fantasy.ui.theme.VibrantEmerald
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
+    var showAddManagerDialog by remember { mutableStateOf(false) }
 
     Scaffold(
-        containerColor = PitchDark,
+        containerColor = AppBackground,
         topBar = {
             TopAppBar(
                 title = {
@@ -87,7 +125,7 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                             contentDescription = "شعار دوري فانتازي المزاجيين",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -96,16 +134,17 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                                 text = state.leagueName,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp,
+                                color = Color.White,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            state.currentEvent?.let {
-                                Text(
-                                    text = "الجولة الحالية: ${it.id} • ID: 1020946",
-                                    fontSize = 12.sp,
-                                    color = TextSecondary
-                                )
-                            }
+                            Text(
+                                text = state.currentEvent?.let {
+                                    "الجولة ${it.id} • كود الدوري: ${BuildConfig.LEAGUE_ID}"
+                                } ?: "كود الدوري: ${BuildConfig.LEAGUE_ID}",
+                                fontSize = 12.sp,
+                                color = Color.White.copy(alpha = 0.88f)
+                            )
                         }
                     }
                 },
@@ -114,40 +153,70 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "تحديث",
-                            tint = PitchGreen
+                            tint = Color.White
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = CardSurface
+                    containerColor = VibrantEmerald
                 )
             )
         },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { showAddManagerDialog = true },
+                containerColor = SunnyGold,
+                contentColor = Color(0xFF2B1E00),
+                icon = { Icon(Icons.Default.PersonAdd, contentDescription = null) },
+                text = { Text("مدرب جديد", fontWeight = FontWeight.Bold) }
+            )
+        },
         bottomBar = {
-            NavigationBar(containerColor = CardSurface) {
+            NavigationBar(
+                containerColor = CardSurface,
+                tonalElevation = 8.dp
+            ) {
+                val navColors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = VibrantEmerald,
+                    selectedTextColor = VibrantEmerald,
+                    indicatorColor = CardSurfaceTint,
+                    unselectedIconColor = TextSecondary,
+                    unselectedTextColor = TextSecondary
+                )
                 NavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
                     icon = { Icon(Icons.Default.Leaderboard, contentDescription = null) },
-                    label = { Text("الترتيب") }
+                    label = { Text("الترتيب", fontSize = 11.sp) },
+                    colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     icon = { Icon(Icons.Default.Schedule, contentDescription = null) },
-                    label = { Text("الجولة") }
+                    label = { Text("الجولة", fontSize = 11.sp) },
+                    colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Default.CompareArrows, contentDescription = null) },
-                    label = { Text("1v1") }
+                    icon = { Icon(Icons.Default.Star, contentDescription = null) },
+                    label = { Text("الكشّاف", fontSize = 11.sp) },
+                    colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
+                    icon = { Icon(Icons.Default.CompareArrows, contentDescription = null) },
+                    label = { Text("1v1", fontSize = 11.sp) },
+                    colors = navColors
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 4,
+                    onClick = { selectedTab = 4 },
                     icon = { Icon(Icons.Default.EmojiEvents, contentDescription = null) },
-                    label = { Text("الجوائز") }
+                    label = { Text("الجوائز", fontSize = 11.sp) },
+                    colors = navColors
                 )
             }
         }
@@ -161,7 +230,7 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                 state.isLoading -> {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.Center),
-                        color = PitchGreen
+                        color = VibrantEmerald
                     )
                 }
 
@@ -174,40 +243,185 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                     ) {
                         Text(
                             text = state.error ?: "",
-                            color = DangerRed
+                            color = ElectricCoral,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        Button(onClick = { viewModel.refresh() }) {
+                        Button(
+                            onClick = { viewModel.refresh() },
+                            colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald)
+                        ) {
                             Text("إعادة المحاولة")
                         }
                     }
                 }
 
                 else -> {
-                    when (selectedTab) {
-                        0 -> StandingsTab(state.standings)
-                        1 -> GameweekTab(state.currentEvent, state.nextEvent, state.standings)
-                        2 -> CompareTab(
-                            standings = state.standings,
-                            first = state.firstManager,
-                            second = state.secondManager,
-                            onSelectFirst = viewModel::selectFirstManager,
-                            onSelectSecond = viewModel::selectSecondManager
-                        )
-                        3 -> AwardsTab(state.awards)
+                    AnimatedContent(
+                        targetState = selectedTab,
+                        transitionSpec = {
+                            val direction = if (targetState > initialState) 1 else -1
+                            (slideInHorizontally(animationSpec = tween(280)) { width -> width / 3 * direction } +
+                                fadeIn(animationSpec = tween(240))) togetherWith
+                                (slideOutHorizontally(animationSpec = tween(220)) { width -> -width / 3 * direction } +
+                                    fadeOut(animationSpec = tween(180)))
+                        },
+                        label = "smart_tab_transition"
+                    ) { tab ->
+                        when (tab) {
+                            0 -> StandingsTab(state.standings)
+                            1 -> GameweekTab(state.currentEvent, state.nextEvent, state.standings)
+                            2 -> ScoutTab(state.scoutPlayers)
+                            3 -> CompareTab(
+                                standings = state.standings,
+                                first = state.firstManager,
+                                second = state.secondManager,
+                                onSelectFirst = viewModel::selectFirstManager,
+                                onSelectSecond = viewModel::selectSecondManager
+                            )
+                            4 -> AwardsTab(state.awards)
+                        }
                     }
                 }
             }
         }
     }
+
+    if (showAddManagerDialog) {
+        AddManagerDialog(onDismiss = { showAddManagerDialog = false })
+    }
+}
+
+@Composable
+private fun AddManagerDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val leagueCode = BuildConfig.LEAGUE_ID.toString()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = CardSurface,
+        title = {
+            Text(
+                text = "إضافة مدرب جديد للدوري 🎉",
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "شارك كود دوري فانتازي المزاجيين مع صاحبك حتى ينضم مباشرة:",
+                    color = TextSecondary,
+                    fontSize = 14.sp
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(CardSurfaceTint)
+                        .clickable {
+                            clipboard.setText(AnnotatedString(leagueCode))
+                            Toast.makeText(context, "تم نسخ كود الدوري!", Toast.LENGTH_SHORT).show()
+                        }
+                        .padding(14.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = leagueCode,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = DeepTeal
+                        )
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = "نسخ",
+                            tint = DeepTeal
+                        )
+                    }
+                }
+                Text(
+                    text = "الخطوة: يفتح موقع أو تطبيق FPL ← Leagues ← Join a League ← يدخل الكود أعلاه.",
+                    color = TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://fantasy.premierleague.com/leagues"))
+                    context.startActivity(intent)
+                    onDismiss()
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald)
+            ) {
+                Text("فتح موقع FPL")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إغلاق", color = TextSecondary)
+            }
+        }
+    )
 }
 
 @Composable
 private fun StandingsTab(standings: List<StandingEntry>) {
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        standings.firstOrNull()?.let { leader ->
+            item {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(VibrantEmerald, DeepTeal)
+                                )
+                            )
+                            .padding(16.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(text = "👑", fontSize = 32.sp)
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "متصدر المزاجيين",
+                                    color = SunnyGold,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    text = leader.entryName,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 18.sp
+                                )
+                            }
+                            Text(
+                                text = "${leader.total} ن",
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 22.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         items(standings, key = { it.entry }) { item ->
             StandingRow(item)
         }
@@ -216,11 +430,11 @@ private fun StandingsTab(standings: List<StandingEntry>) {
 
 @Composable
 private fun StandingRow(entry: StandingEntry) {
-    val rankColor = when (entry.rank) {
-        1 -> GoldAccent
-        2 -> PitchGreen
-        3 -> TextSecondary
-        else -> CardSurfaceElevated
+    val badgeColor = when (entry.rank) {
+        1 -> SunnyGold
+        2 -> VibrantEmerald
+        3 -> SkyBlue
+        else -> DeepTeal
     }
     val deltaText = when {
         entry.rankDelta > 0 -> "▲ +${entry.rankDelta}"
@@ -228,14 +442,15 @@ private fun StandingRow(entry: StandingEntry) {
         else -> "—"
     }
     val deltaColor = when {
-        entry.rankDelta > 0 -> PitchGreen
-        entry.rankDelta < 0 -> DangerRed
+        entry.rankDelta > 0 -> VibrantEmerald
+        entry.rankDelta < 0 -> ElectricCoral
         else -> TextSecondary
     }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = CardSurface),
-        shape = RoundedCornerShape(14.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -246,15 +461,15 @@ private fun StandingRow(entry: StandingEntry) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
-                    .background(rankColor.copy(alpha = 0.2f)),
+                    .background(badgeColor.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "${entry.rank}",
-                    fontWeight = FontWeight.Bold,
-                    color = rankColor
+                    fontWeight = FontWeight.ExtraBold,
+                    color = badgeColor
                 )
             }
 
@@ -265,6 +480,7 @@ private fun StandingRow(entry: StandingEntry) {
                     text = entry.entryName,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
+                    color = TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -280,7 +496,7 @@ private fun StandingRow(entry: StandingEntry) {
                         text = deltaText,
                         fontSize = 12.sp,
                         color = deltaColor,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -290,7 +506,7 @@ private fun StandingRow(entry: StandingEntry) {
                     text = "${entry.total}",
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 18.sp,
-                    color = PitchGreen
+                    color = DeepTeal
                 )
                 Text(
                     text = "الجولة: ${entry.eventTotal}",
@@ -315,30 +531,30 @@ private fun GameweekTab(
     val lowScore = standings.minOfOrNull { it.eventTotal } ?: 0
 
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardSurface),
-                shape = RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(18.dp)) {
                     Text(
                         text = current?.name ?: "الجولة الحالية",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = PitchGreen
+                        style = MaterialTheme.typography.titleLarge,
+                        color = DeepTeal
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        StatBadge("معدل الدوري", "$average")
-                        StatBadge("أعلى نقاط", "$topScore")
-                        StatBadge("أقل نقاط", "$lowScore")
+                        StatBadge("معدل الدوري", "$average", SkyBlue)
+                        StatBadge("أعلى نقاط", "$topScore", VibrantEmerald)
+                        StatBadge("أقل نقاط", "$lowScore", ElectricCoral)
                     }
                 }
             }
@@ -347,22 +563,40 @@ private fun GameweekTab(
         next?.let { event ->
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "الديدلاين القادم: ${event.name}",
-                            fontWeight = FontWeight.Bold,
-                            color = GoldAccent
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = event.deadlineTime.replace("T", "  ").replace("Z", " UTC"),
-                            color = TextSecondary,
-                            fontSize = 14.sp
-                        )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(RoyalPurple, SkyBlue)
+                                )
+                            )
+                            .padding(18.dp)
+                    ) {
+                        Column {
+                            Text(
+                                text = "⏳ الديدلاين القادم (${event.name})",
+                                fontWeight = FontWeight.Bold,
+                                color = SunnyGold,
+                                fontSize = 15.sp
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = formatSudanTime(event.deadlineTime),
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 18.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "بتوقيت السودان (الخرطوم • CAT)",
+                                color = Color.White.copy(alpha = 0.85f),
+                                fontSize = 12.sp
+                            )
+                        }
                     }
                 }
             }
@@ -370,19 +604,178 @@ private fun GameweekTab(
     }
 }
 
+private fun formatSudanTime(isoUtc: String): String {
+    return try {
+        val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+        val date = parser.parse(isoUtc) ?: return isoUtc
+        val sudanFormatter = SimpleDateFormat("EEEE d MMM • hh:mm a", Locale("ar", "SD")).apply {
+            timeZone = TimeZone.getTimeZone("Africa/Khartoum")
+        }
+        sudanFormatter.format(date)
+    } catch (_: Exception) {
+        isoUtc.replace("T", " ").replace("Z", " UTC")
+    }
+}
+
 @Composable
-private fun StatBadge(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun StatBadge(label: String, value: String, color: Color) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(color.copy(alpha = 0.12f))
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
         Text(
             text = value,
             fontSize = 22.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.ExtraBold,
+            color = color
         )
         Text(
             text = label,
             fontSize = 12.sp,
-            color = TextSecondary
+            color = TextPrimary
         )
+    }
+}
+
+@Composable
+private fun ScoutTab(players: List<ScoutPlayer>) {
+    var selectedPos by remember { mutableIntStateOf(0) } // 0 = all
+    var sortBy by remember { mutableIntStateOf(0) } // 0 = form, 1 = total points
+
+    val filtered = remember(players, selectedPos, sortBy) {
+        val posFiltered = if (selectedPos == 0) players else players.filter { it.positionType == selectedPos }
+        when (sortBy) {
+            1 -> posFiltered.sortedByDescending { it.totalPoints }
+            else -> posFiltered.sortedByDescending { it.form }
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val positions = listOf(0 to "الكل", 1 to "حارس", 2 to "مدافع", 3 to "وسط", 4 to "هجوم")
+            positions.forEach { (id, label) ->
+                FilterChip(
+                    selected = selectedPos == id,
+                    onClick = { selectedPos = id },
+                    label = { Text(label, fontWeight = FontWeight.SemiBold) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = VibrantEmerald,
+                        selectedLabelColor = Color.White
+                    )
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("ترتيب حسب:", fontSize = 12.sp, color = TextSecondary)
+            FilterChip(
+                selected = sortBy == 0,
+                onClick = { sortBy = 0 },
+                label = { Text("الفورمة 🔥", fontSize = 12.sp) }
+            )
+            FilterChip(
+                selected = sortBy == 1,
+                onClick = { sortBy = 1 },
+                label = { Text("إجمالي النقاط ⭐", fontSize = 12.sp) }
+            )
+        }
+
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(filtered.take(30), key = { it.id }) { player ->
+                ScoutPlayerRow(player)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScoutPlayerRow(player: ScoutPlayer) {
+    val posColor = when (player.positionType) {
+        1 -> SunnyGold
+        2 -> SkyBlue
+        3 -> VibrantEmerald
+        4 -> ElectricCoral
+        else -> DeepTeal
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(posColor.copy(alpha = 0.16f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = player.positionLabel,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = posColor
+                )
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "${player.name} (${player.teamShort})",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "السعر: £${player.price}m • الملكية: ${player.selectedBy}%",
+                    fontSize = 12.sp,
+                    color = TextSecondary
+                )
+            }
+
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "فورمة ${player.form}",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    color = VibrantEmerald
+                )
+                Text(
+                    text = "${player.totalPoints} نقطة",
+                    fontSize = 12.sp,
+                    color = DeepTeal
+                )
+            }
+        }
     }
 }
 
@@ -406,12 +799,13 @@ private fun CompareTab(
         if (first != null && second != null) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardSurface),
-                shape = RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     CompareRow("إجمالي النقاط", "${first.total}", "${second.total}")
                     CompareRow("نقاط الجولة", "${first.eventTotal}", "${second.eventTotal}")
@@ -422,12 +816,20 @@ private fun CompareTab(
                         diff < 0 -> "${second.entryName} متفوق بفارق +${-diff} نقطة"
                         else -> "تعادل تام!"
                     }
-                    Text(
-                        text = summary,
-                        color = GoldAccent,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(CardSurfaceTint)
+                            .padding(12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = summary,
+                            color = DeepTeal,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
@@ -451,6 +853,8 @@ private fun ManagerSelector(
         ) {
             Text(
                 text = "$label: ${selected?.entryName ?: "اختر فريقاً"}",
+                color = DeepTeal,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -479,22 +883,23 @@ private fun CompareRow(label: String, leftValue: String, rightValue: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = leftValue, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = PitchGreen)
+        Text(text = leftValue, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = VibrantEmerald)
         Text(text = label, fontSize = 13.sp, color = TextSecondary)
-        Text(text = rightValue, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = PitchGreen)
+        Text(text = rightValue, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = RoyalPurple)
     }
 }
 
 @Composable
 private fun AwardsTab(awards: List<LeagueAward>) {
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(awards) { award ->
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardSurface),
-                shape = RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -503,19 +908,20 @@ private fun AwardsTab(awards: List<LeagueAward>) {
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(text = award.emoji, fontSize = 32.sp)
+                    Text(text = award.emoji, fontSize = 34.sp)
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = award.title,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
-                            color = GoldAccent
+                            color = DeepTeal
                         )
                         Text(
                             text = award.entry.entryName,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
+                            fontSize = 15.sp,
+                            color = TextPrimary
                         )
                         Text(
                             text = award.subtitle,
@@ -525,8 +931,8 @@ private fun AwardsTab(awards: List<LeagueAward>) {
                     }
                     Text(
                         text = award.highlightValue,
-                        fontWeight = FontWeight.Bold,
-                        color = PitchGreen
+                        fontWeight = FontWeight.ExtraBold,
+                        color = VibrantEmerald
                     )
                 }
             }

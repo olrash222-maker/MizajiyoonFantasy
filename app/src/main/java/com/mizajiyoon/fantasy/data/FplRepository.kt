@@ -7,7 +7,8 @@ data class LeagueDashboardData(
     val standings: List<StandingEntry>,
     val currentEvent: FplEvent?,
     val nextEvent: FplEvent?,
-    val awards: List<LeagueAward>
+    val awards: List<LeagueAward>,
+    val scoutPlayers: List<ScoutPlayer>
 )
 
 class FplRepository(
@@ -19,7 +20,7 @@ class FplRepository(
         var page = 1
         var leagueName = "دوري فانتازي المزاجيين"
 
-        while (page <= 5) { // safety cap for lightweight private leagues
+        while (page <= 5) {
             val response = api.getLeagueStandings(leagueId = leagueId, page = page)
             leagueName = response.league.name
             allStandings.addAll(response.standings.results)
@@ -31,6 +32,26 @@ class FplRepository(
         val currentEvent = bootstrap.events.firstOrNull { it.isCurrent }
         val nextEvent = bootstrap.events.firstOrNull { it.isNext }
 
+        val teamMap = bootstrap.teams.associateBy { it.id }
+        val scoutPlayers = bootstrap.elements
+            .filter { it.status == "a" } // available players only
+            .map { p ->
+                ScoutPlayer(
+                    id = p.id,
+                    name = p.webName,
+                    teamShort = teamMap[p.team]?.shortName ?: "FPL",
+                    positionType = p.elementType,
+                    positionLabel = p.positionLabel,
+                    price = p.price,
+                    totalPoints = p.totalPoints,
+                    form = p.formValue,
+                    ppg = p.ppgValue,
+                    selectedBy = p.selectedByPercent
+                )
+            }
+            .sortedWith(compareByDescending<ScoutPlayer> { it.form }.thenByDescending { it.totalPoints })
+            .take(80)
+
         val awards = computeAwards(allStandings)
 
         return LeagueDashboardData(
@@ -38,7 +59,8 @@ class FplRepository(
             standings = allStandings,
             currentEvent = currentEvent,
             nextEvent = nextEvent,
-            awards = awards
+            awards = awards,
+            scoutPlayers = scoutPlayers
         )
     }
 

@@ -34,7 +34,9 @@ data class StandingEntry(
 }
 
 data class BootstrapStaticResponse(
-    val events: List<FplEvent>
+    val events: List<FplEvent>,
+    val elements: List<FplPlayer> = emptyList(),
+    val teams: List<FplTeam> = emptyList()
 )
 
 data class FplEvent(
@@ -46,6 +48,50 @@ data class FplEvent(
     val finished: Boolean,
     @SerializedName("is_current") val isCurrent: Boolean,
     @SerializedName("is_next") val isNext: Boolean
+)
+
+data class FplTeam(
+    val id: Int,
+    val name: String,
+    @SerializedName("short_name") val shortName: String
+)
+
+data class FplPlayer(
+    val id: Int,
+    @SerializedName("web_name") val webName: String,
+    val team: Int,
+    @SerializedName("element_type") val elementType: Int, // 1=GK, 2=DEF, 3=MID, 4=FWD
+    @SerializedName("now_cost") val nowCost: Int,
+    @SerializedName("total_points") val totalPoints: Int,
+    val form: String,
+    @SerializedName("points_per_game") val pointsPerGame: String,
+    @SerializedName("selected_by_percent") val selectedByPercent: String,
+    val status: String
+) {
+    val price: Double get() = nowCost / 10.0
+    val formValue: Double get() = form.toDoubleOrNull() ?: 0.0
+    val ppgValue: Double get() = pointsPerGame.toDoubleOrNull() ?: 0.0
+    val positionLabel: String
+        get() = when (elementType) {
+            1 -> "حارس"
+            2 -> "مدافع"
+            3 -> "وسط"
+            4 -> "هجوم"
+            else -> "لاعب"
+        }
+}
+
+data class ScoutPlayer(
+    val id: Int,
+    val name: String,
+    val teamShort: String,
+    val positionType: Int,
+    val positionLabel: String,
+    val price: Double,
+    val totalPoints: Int,
+    val form: Double,
+    val ppg: Double,
+    val selectedBy: String
 )
 
 data class EntryHistoryResponse(

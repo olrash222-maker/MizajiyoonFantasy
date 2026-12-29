@@ -2,7 +2,7 @@ package com.mizajiyoon.fantasy.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -12,14 +12,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.mizajiyoon.fantasy.R
 
-val PitchGreen = Color(0xFF00E676)
-val PitchDark = Color(0xFF0D1B1E)
-val CardSurface = Color(0xFF15272B)
-val CardSurfaceElevated = Color(0xFF1D3439)
-val GoldAccent = Color(0xFFFFC107)
-val DangerRed = Color(0xFFFF5252)
-val TextPrimary = Color(0xFFF5F7F7)
-val TextSecondary = Color(0xFFA7B7BA)
+// Joyful, vibrant sports palette
+val VibrantEmerald = Color(0xFF00B87C)
+val DeepTeal = Color(0xFF007A6E)
+val SunnyGold = Color(0xFFFFB300)
+val ElectricCoral = Color(0xFFFF5A5F)
+val SkyBlue = Color(0xFF2196F3)
+val RoyalPurple = Color(0xFF7C4DFF)
+
+val AppBackground = Color(0xFFF3FAF7)
+val CardSurface = Color(0xFFFFFFFF)
+val CardSurfaceTint = Color(0xFFE5F6EF)
+val TextPrimary = Color(0xFF102A2E)
+val TextSecondary = Color(0xFF537075)
 
 val IbmPlexArabic = FontFamily(
     Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
@@ -40,17 +45,19 @@ private val MizajiyoonTypography = Typography(
     labelSmall = TextStyle(fontFamily = IbmPlexArabic, fontWeight = FontWeight.Normal, fontSize = 11.sp)
 )
 
-private val MizajiyoonColorScheme = darkColorScheme(
-    primary = PitchGreen,
-    onPrimary = Color(0xFF062114),
-    secondary = GoldAccent,
-    background = PitchDark,
+private val MizajiyoonColorScheme = lightColorScheme(
+    primary = VibrantEmerald,
+    onPrimary = Color.White,
+    secondary = SunnyGold,
+    onSecondary = Color(0xFF2B1E00),
+    tertiary = RoyalPurple,
+    background = AppBackground,
     onBackground = TextPrimary,
     surface = CardSurface,
     onSurface = TextPrimary,
-    surfaceVariant = CardSurfaceElevated,
+    surfaceVariant = CardSurfaceTint,
     onSurfaceVariant = TextSecondary,
-    error = DangerRed
+    error = ElectricCoral
 )
 
 @Composable

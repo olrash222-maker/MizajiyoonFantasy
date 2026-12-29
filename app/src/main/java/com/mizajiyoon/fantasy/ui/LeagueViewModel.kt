@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.mizajiyoon.fantasy.data.FplEvent
 import com.mizajiyoon.fantasy.data.FplRepository
 import com.mizajiyoon.fantasy.data.LeagueAward
+import com.mizajiyoon.fantasy.data.ScoutPlayer
 import com.mizajiyoon.fantasy.data.StandingEntry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +21,7 @@ data class LeagueUiState(
     val currentEvent: FplEvent? = null,
     val nextEvent: FplEvent? = null,
     val awards: List<LeagueAward> = emptyList(),
+    val scoutPlayers: List<ScoutPlayer> = emptyList(),
     val firstManager: StandingEntry? = null,
     val secondManager: StandingEntry? = null
 )
@@ -56,6 +58,7 @@ class LeagueViewModel(
                         currentEvent = data.currentEvent,
                         nextEvent = data.nextEvent,
                         awards = data.awards,
+                        scoutPlayers = data.scoutPlayers,
                         firstManager = first,
                         secondManager = second
                     )
