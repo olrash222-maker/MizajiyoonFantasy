@@ -8,13 +8,16 @@ import com.mizajiyoon.fantasy.data.FplRepository
 import com.mizajiyoon.fantasy.data.GameweekHistory
 import com.mizajiyoon.fantasy.data.LeagueAward
 import com.mizajiyoon.fantasy.data.LeagueConfig
+import com.mizajiyoon.fantasy.data.ManagerSquadDetails
 import com.mizajiyoon.fantasy.data.ScoutPlayer
 import com.mizajiyoon.fantasy.data.SmartLineup
 import com.mizajiyoon.fantasy.data.StandingEntry
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 data class LeagueUiState(
@@ -22,6 +25,7 @@ data class LeagueUiState(
     val isRefreshing: Boolean = false,
     val isOfflineCache: Boolean = false,
     val isDarkMode: Boolean = false,
+    val lastUpdatedMillis: Long = 0L,
     val error: String? = null,
     val leagueName: String = "دوري فانتازي المزاجيين",
     val standings: List<StandingEntry> = emptyList(),
@@ -36,7 +40,11 @@ data class LeagueUiState(
     val selectedManagerForDetails: StandingEntry? = null,
     val selectedManagerHistory: List<GameweekHistory> = emptyList(),
     val isLoadingManagerHistory: Boolean = false,
-    val managerHistoryError: String? = null
+    val managerHistoryError: String? = null,
+    val selectedSquadManager: StandingEntry? = null,
+    val selectedSquadDetails: ManagerSquadDetails? = null,
+    val isLoadingSquad: Boolean = false,
+    val squadError: String? = null
 )
 
 class LeagueViewModel(
@@ -45,11 +53,23 @@ class LeagueViewModel(
 
     private val repository: FplRepository = FplRepository(context = application)
 
-    private val _uiState = MutableStateFlow(LeagueUiState())
+    private val _uiState = MutableStateFlow(
+        LeagueUiState(isDarkMode = repository.isDarkModeSaved())
+    )
     val uiState: StateFlow<LeagueUiState> = _uiState.asStateFlow()
 
     init {
         refresh()
+        startAutoRefresh()
+    }
+
+    private fun startAutoRefresh() {
+        viewModelScope.launch {
+            while (isActive) {
+                delay(AUTO_REFRESH_INTERVAL_MS)
+                refresh()
+            }
+        }
     }
 
     fun refresh() {
@@ -71,11 +91,15 @@ class LeagueViewModel(
                     val second = current.secondManager?.let { prev ->
                         data.standings.find { it.entry == prev.entry }
                     } ?: data.standings.getOrNull(1)
+                    val squadMgr = current.selectedSquadManager?.let { prev ->
+                        data.standings.find { it.entry == prev.entry }
+                    } ?: data.standings.getOrNull(0)
 
                     current.copy(
                         isLoading = false,
                         isRefreshing = false,
                         isOfflineCache = false,
+                        lastUpdatedMillis = System.currentTimeMillis(),
                         error = null,
                         leagueName = data.leagueName,
                         standings = data.standings,
@@ -86,7 +110,8 @@ class LeagueViewModel(
                         smartLineup = data.smartLineup,
                         config = data.config,
                         firstManager = first,
-                        secondManager = second
+                        secondManager = second,
+                        selectedSquadManager = squadMgr
                     )
                 }
             } catch (_: Exception) {
@@ -99,6 +124,9 @@ class LeagueViewModel(
                         val second = current.secondManager?.let { prev ->
                             cached.standings.find { it.entry == prev.entry }
                         } ?: cached.standings.getOrNull(1)
+                        val squadMgr = current.selectedSquadManager?.let { prev ->
+                            cached.standings.find { it.entry == prev.entry }
+                        } ?: cached.standings.getOrNull(0)
 
                         current.copy(
                             isLoading = false,
@@ -114,7 +142,8 @@ class LeagueViewModel(
                             smartLineup = cached.smartLineup,
                             config = cached.config,
                             firstManager = first,
-                            secondManager = second
+                            secondManager = second,
+                            selectedSquadManager = squadMgr
                         )
                     }
                 } else {
@@ -131,7 +160,40 @@ class LeagueViewModel(
     }
 
     fun toggleDarkMode() {
-        _uiState.update { it.copy(isDarkMode = !it.isDarkMode) }
+        val next = !_uiState.value.isDarkMode
+        repository.saveDarkMode(next)
+        _uiState.update { it.copy(isDarkMode = next) }
+    }
+
+    fun selectSquadManager(entry: StandingEntry) {
+        val eventId = _uiState.value.currentEvent?.id ?: _uiState.value.nextEvent?.id ?: return
+        _uiState.update {
+            it.copy(
+                selectedSquadManager = entry,
+                selectedSquadDetails = null,
+                isLoadingSquad = true,
+                squadError = null
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val details = repository.loadManagerSquadDetails(entry.entry, eventId)
+                _uiState.update {
+                    it.copy(
+                        selectedSquadDetails = details,
+                        isLoadingSquad = false,
+                        squadError = null
+                    )
+                }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingSquad = false,
+                        squadError = "تعذر تحميل تشكيلة المدرب. تأكد من الاتصال بالإنترنت."
+                    )
+                }
+            }
+        }
     }
 
     fun openManagerDetails(entry: StandingEntry) {
@@ -198,5 +260,9 @@ class LeagueViewModel(
                 )
             )
         }
+    }
+
+    companion object {
+        private const val AUTO_REFRESH_INTERVAL_MS = 60_000L
     }
 }

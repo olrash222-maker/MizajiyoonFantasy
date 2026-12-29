@@ -38,11 +38,14 @@ import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -71,6 +74,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -122,9 +126,22 @@ import java.util.TimeZone
 @Composable
 fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) }
     var showAddManagerDialog by remember { mutableStateOf(false) }
     var showAdminDialog by remember { mutableStateOf(false) }
+    var showAboutDialog by remember { mutableStateOf(false) }
+    var adminTapCount by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(state.nextEvent?.id, state.nextEvent?.deadlineTime) {
+        val next = state.nextEvent ?: return@LaunchedEffect
+        scheduleDeadlineReminderTwoHoursBefore(
+            context = context,
+            eventId = next.id,
+            eventName = next.name,
+            deadlineIso = next.deadlineTime
+        )
+    }
 
     MizajiyoonTheme(darkTheme = state.isDarkMode) {
     Scaffold(
@@ -140,6 +157,13 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                             modifier = Modifier
                                 .size(42.dp)
                                 .clip(CircleShape)
+                                .clickable {
+                                    adminTapCount++
+                                    if (adminTapCount >= 5) {
+                                        adminTapCount = 0
+                                        showAdminDialog = true
+                                    }
+                                }
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
@@ -169,10 +193,10 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                             tint = Color.White
                         )
                     }
-                    IconButton(onClick = { showAdminDialog = true }) {
+                    IconButton(onClick = { showAboutDialog = true }) {
                         Icon(
-                            imageVector = Icons.Default.AdminPanelSettings,
-                            contentDescription = "لوحة الأدمن",
+                            imageVector = Icons.Default.Info,
+                            contentDescription = "عن التطبيق",
                             tint = Color.White
                         )
                     }
@@ -214,35 +238,42 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
                     icon = { Icon(Icons.Default.Leaderboard, contentDescription = null) },
-                    label = { Text("الترتيب", fontSize = 11.sp) },
+                    label = { Text("الترتيب", fontSize = 10.sp, maxLines = 1) },
+                    colors = navColors
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 5,
+                    onClick = { selectedTab = 5 },
+                    icon = { Icon(Icons.Default.Groups, contentDescription = null) },
+                    label = { Text("التشكيلات", fontSize = 10.sp, maxLines = 1) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     icon = { Icon(Icons.Default.Schedule, contentDescription = null) },
-                    label = { Text("الجولة", fontSize = 11.sp) },
+                    label = { Text("الجولة", fontSize = 10.sp, maxLines = 1) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
                     icon = { Icon(Icons.Default.Star, contentDescription = null) },
-                    label = { Text("الكشّاف", fontSize = 11.sp) },
+                    label = { Text("الكشّاف", fontSize = 10.sp, maxLines = 1) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
                     icon = { Icon(Icons.Default.CompareArrows, contentDescription = null) },
-                    label = { Text("1v1", fontSize = 11.sp) },
+                    label = { Text("1v1", fontSize = 10.sp, maxLines = 1) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 4,
                     onClick = { selectedTab = 4 },
                     icon = { Icon(Icons.Default.EmojiEvents, contentDescription = null) },
-                    label = { Text("الجوائز", fontSize = 11.sp) },
+                    label = { Text("الجوائز", fontSize = 10.sp, maxLines = 1) },
                     colors = navColors
                 )
             }
@@ -335,6 +366,14 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                                     onSelectSecond = viewModel::selectSecondManager
                                 )
                                 4 -> AwardsTab(state.awards)
+                                5 -> ManagerSquadsTab(
+                                    standings = state.standings,
+                                    selectedManager = state.selectedSquadManager,
+                                    squadDetails = state.selectedSquadDetails,
+                                    isLoading = state.isLoadingSquad,
+                                    error = state.squadError,
+                                    onSelectManager = viewModel::selectSquadManager
+                                )
                             }
                         }
                     }
@@ -345,6 +384,10 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
 
     if (showAddManagerDialog) {
         AddManagerDialog(onDismiss = { showAddManagerDialog = false })
+    }
+
+    if (showAboutDialog) {
+        AboutAppDialog(onDismiss = { showAboutDialog = false })
     }
 
     if (showAdminDialog) {
@@ -377,26 +420,26 @@ private fun AddManagerDialog(onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = CardSurface,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
                 text = "إضافة مدرب جديد للدوري 🎉",
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "شارك كود دوري فانتازي المزاجيين مع صاحبك حتى ينضم مباشرة:",
-                    color = TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(CardSurfaceTint)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .clickable {
                             clipboard.setText(AnnotatedString(leagueCode))
                             Toast.makeText(context, "تم نسخ كود الدوري!", Toast.LENGTH_SHORT).show()
@@ -412,18 +455,18 @@ private fun AddManagerDialog(onDismiss: () -> Unit) {
                             text = leagueCode,
                             fontSize = 24.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = DeepTeal
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Icon(
                             imageVector = Icons.Default.ContentCopy,
                             contentDescription = "نسخ",
-                            tint = DeepTeal
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
                 Text(
                     text = "الخطوة: يفتح موقع أو تطبيق FPL ← Leagues ← Join a League ← يدخل الكود أعلاه.",
-                    color = TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
             }
@@ -442,7 +485,7 @@ private fun AddManagerDialog(onDismiss: () -> Unit) {
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إغلاق", color = TextSecondary)
+                Text("إغلاق", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )
@@ -463,12 +506,12 @@ private fun AdminPanelDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = CardSurface,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
                 text = if (unlocked) "لوحة تحكم الأدمن ⚙️" else "دخول الأدمن 🔒",
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
         },
         text = {
@@ -519,7 +562,7 @@ private fun AdminPanelDialog(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("نشر التعديل للجميع عبر GitHub", color = DeepTeal, fontWeight = FontWeight.Bold)
+                        Text("نشر التعديل للجميع عبر GitHub", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -553,7 +596,7 @@ private fun AdminPanelDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إغلاق", color = TextSecondary)
+                Text("إغلاق", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )
@@ -787,7 +830,7 @@ private fun StandingRow(
                         text = entry.entryName,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -795,7 +838,7 @@ private fun StandingRow(
                         Text(
                             text = entry.playerName,
                             fontSize = 12.sp,
-                            color = TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -813,7 +856,7 @@ private fun StandingRow(
                         text = "${entry.total}",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 19.sp,
-                        color = DeepTeal
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text(
                         text = "الجولة: ${entry.eventTotal}",
@@ -835,7 +878,7 @@ private fun StandingRow(
                         .weight(1f)
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp))
-                        .background(CardSurfaceTint)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Box(
                         modifier = Modifier
@@ -875,7 +918,7 @@ private fun GameweekTab(
     ) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = CardSurface),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -884,7 +927,7 @@ private fun GameweekTab(
                     Text(
                         text = current?.name ?: "الجولة الحالية",
                         style = MaterialTheme.typography.titleLarge,
-                        color = DeepTeal
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(
@@ -977,7 +1020,7 @@ private fun StatBadge(label: String, value: String, color: Color) {
         Text(
             text = label,
             fontSize = 12.sp,
-            color = TextPrimary
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
@@ -1060,7 +1103,7 @@ private fun ScoutTab(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("ترتيب حسب:", fontSize = 12.sp, color = TextSecondary)
+                Text("ترتيب حسب:", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FilterChip(
                     selected = sortBy == 0,
                     onClick = { sortBy = 0 },
@@ -1094,13 +1137,13 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
         if (captainNote.isNotBlank()) {
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = CardSurfaceTint),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = "💡 $captainNote",
-                        color = DeepTeal,
+                        color = MaterialTheme.colorScheme.primary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(12.dp)
@@ -1223,7 +1266,7 @@ private fun ScoutPlayerRow(player: ScoutPlayer) {
     }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth()
@@ -1254,7 +1297,7 @@ private fun ScoutPlayerRow(player: ScoutPlayer) {
                             text = player.name,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = TextPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1298,7 +1341,7 @@ private fun ScoutPlayerRow(player: ScoutPlayer) {
                         Text(
                             text = "${player.positionLabel} • ${player.selectedBy}%",
                             fontSize = 12.sp,
-                            color = TextSecondary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -1313,7 +1356,7 @@ private fun ScoutPlayerRow(player: ScoutPlayer) {
                     Text(
                         text = "${player.totalPoints} نقطة",
                         fontSize = 11.sp,
-                        color = DeepTeal,
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -1340,7 +1383,7 @@ private fun CompareTab(
         if (first != null && second != null) {
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = CardSurface),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     shape = RoundedCornerShape(22.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -1410,7 +1453,7 @@ private fun CompareTab(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("#${first.rank}", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = VibrantEmerald)
-                            Text("الترتيب العام", fontSize = 13.sp, color = TextSecondary)
+                            Text("الترتيب العام", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("#${second.rank}", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = RoyalPurple)
                         }
 
@@ -1424,13 +1467,13 @@ private fun CompareTab(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(CardSurfaceTint)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
                                 .padding(12.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = summary,
-                                color = DeepTeal,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center
                             )
@@ -1453,7 +1496,7 @@ private fun CompareBarRow(label: String, left: Int, right: Int) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text("$left", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = VibrantEmerald)
-            Text(label, fontSize = 13.sp, color = TextSecondary)
+            Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("$right", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = RoyalPurple)
         }
         Row(
@@ -1495,7 +1538,7 @@ private fun ManagerSelector(
         ) {
             Text(
                 text = "$label: ${selected?.entryName ?: "اختر فريقاً"}",
-                color = DeepTeal,
+                color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1560,20 +1603,20 @@ private fun AwardsTab(awards: List<LeagueAward>) {
                             text = award.title,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp,
-                            color = DeepTeal
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Text(
                             text = award.entry.entryName,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
-                            color = TextPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = award.subtitle,
                             fontSize = 12.sp,
-                            color = TextSecondary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Text(
@@ -1586,4 +1629,80 @@ private fun AwardsTab(awards: List<LeagueAward>) {
             }
         }
     }
+}
+
+@Composable
+private fun AboutAppDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.league_logo),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                )
+                Column {
+                    Text(
+                        text = "فانتازي المزاجيين ⚽",
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 18.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "الإصدار ${BuildConfig.VERSION_NAME}",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "التطبيق الرسمي لمتابعة ترتيب وجولات وتشكيلات دوري فانتازي المزاجيين مباشرة من بيانات الدوري الإنجليزي الممتاز.",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "تطوير وإعداد",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "عثمان الرشيد حسين",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = VibrantEmerald
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald)
+            ) {
+                Text("حسناً")
+            }
+        }
+    )
 }
