@@ -36,6 +36,14 @@ class FplRepository(
     @Volatile
     private var memoryDashboardCache: LeagueDashboardData? = null
     private val memoryHistoryCache = mutableMapOf<Int, EntryHistoryResponse>()
+    @Volatile
+    private var memoryAllPlayersMap: Map<Int, ScoutPlayer> = emptyMap()
+
+    fun isDarkModeSaved(): Boolean = prefs?.getBoolean(KEY_DARK_MODE, false) ?: false
+
+    fun saveDarkMode(enabled: Boolean) {
+        prefs?.edit()?.putBoolean(KEY_DARK_MODE, enabled)?.apply()
+    }
 
     suspend fun loadDashboard(): LeagueDashboardData {
         val allStandings = mutableListOf<StandingEntry>()
@@ -55,23 +63,26 @@ class FplRepository(
         val nextEvent = bootstrap.events.firstOrNull { it.isNext }
 
         val teamMap = bootstrap.teams.associateBy { it.id }
+        val allPlayers = bootstrap.elements.map { p ->
+            ScoutPlayer(
+                id = p.id,
+                name = p.webName,
+                teamShort = teamMap[p.team]?.shortName ?: "FPL",
+                positionType = p.elementType,
+                positionLabel = p.positionLabel,
+                price = p.price,
+                totalPoints = p.totalPoints,
+                form = p.formValue,
+                epNext = p.epNextValue,
+                ppg = p.ppgValue,
+                selectedBy = p.selectedByPercent
+            )
+        }
+        memoryAllPlayersMap = allPlayers.associateBy { it.id }
+
         val availablePlayers = bootstrap.elements
             .filter { it.status == "a" }
-            .map { p ->
-                ScoutPlayer(
-                    id = p.id,
-                    name = p.webName,
-                    teamShort = teamMap[p.team]?.shortName ?: "FPL",
-                    positionType = p.elementType,
-                    positionLabel = p.positionLabel,
-                    price = p.price,
-                    totalPoints = p.totalPoints,
-                    form = p.formValue,
-                    epNext = p.epNextValue,
-                    ppg = p.ppgValue,
-                    selectedBy = p.selectedByPercent
-                )
-            }
+            .mapNotNull { memoryAllPlayersMap[it.id] }
 
         val scoutPlayers = availablePlayers
             .sortedWith(compareByDescending<ScoutPlayer> { it.form }.thenByDescending { it.totalPoints })
@@ -244,10 +255,79 @@ class FplRepository(
         }
     }
 
+    suspend fun loadManagerSquadDetails(entryId: Int, eventId: Int): ManagerSquadDetails {
+        if (memoryAllPlayersMap.isEmpty()) {
+            val bootstrap = api.getBootstrapStatic()
+            val teamMap = bootstrap.teams.associateBy { it.id }
+            memoryAllPlayersMap = bootstrap.elements.associate { p ->
+                p.id to ScoutPlayer(
+                    id = p.id,
+                    name = p.webName,
+                    teamShort = teamMap[p.team]?.shortName ?: "FPL",
+                    positionType = p.elementType,
+                    positionLabel = p.positionLabel,
+                    price = p.price,
+                    totalPoints = p.totalPoints,
+                    form = p.formValue,
+                    epNext = p.epNextValue,
+                    ppg = p.ppgValue,
+                    selectedBy = p.selectedByPercent
+                )
+            }
+        }
+
+        val picksResp = api.getEntryPicks(entryId = entryId, eventId = eventId)
+        val transfersResp = try {
+            api.getEntryTransfers(entryId = entryId)
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+        val resolvedPicks = picksResp.picks.mapNotNull { pick ->
+            val player = memoryAllPlayersMap[pick.element] ?: return@mapNotNull null
+            SquadPlayerPick(
+                player = player,
+                position = pick.position,
+                multiplier = pick.multiplier,
+                isCaptain = pick.isCaptain,
+                isViceCaptain = pick.isViceCaptain
+            )
+        }.sortedBy { it.position }
+
+        val starters = resolvedPicks.filter { it.position <= 11 }
+        val bench = resolvedPicks.filter { it.position > 11 }
+
+        val eventTransfers = transfersResp
+            .filter { it.event == eventId }
+            .map { t ->
+                ManagerTransferDetail(
+                    event = t.event,
+                    playerOut = memoryAllPlayersMap[t.elementOut],
+                    playerIn = memoryAllPlayersMap[t.elementIn],
+                    costOut = t.elementOutCost / 10.0,
+                    costIn = t.elementInCost / 10.0
+                )
+            }
+
+        val summary = picksResp.entryHistory
+        return ManagerSquadDetails(
+            eventId = eventId,
+            activeChip = picksResp.activeChip,
+            points = summary?.points ?: 0,
+            benchPoints = summary?.pointsOnBench ?: 0,
+            transfersCount = summary?.eventTransfers ?: eventTransfers.size,
+            transfersCost = summary?.eventTransfersCost ?: 0,
+            starters = starters,
+            bench = bench,
+            recentTransfers = eventTransfers
+        )
+    }
+
     companion object {
         private const val PREFS_NAME = "mizajiyoon_cache"
         private const val KEY_DASHBOARD_CACHE = "dashboard_json"
         private const val KEY_HISTORY_PREFIX = "history_"
+        private const val KEY_DARK_MODE = "dark_mode_enabled"
     }
 
     private fun computeAwards(standings: List<StandingEntry>): List<LeagueAward> {

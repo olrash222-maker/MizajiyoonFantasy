@@ -136,3 +136,63 @@ data class LeagueAward(
     val entry: StandingEntry,
     val highlightValue: String
 )
+
+data class EntryPicksResponse(
+    @SerializedName("active_chip") val activeChip: String? = null,
+    @SerializedName("entry_history") val entryHistory: EntryHistorySummary? = null,
+    val picks: List<EntryPick> = emptyList()
+)
+
+data class EntryHistorySummary(
+    val event: Int,
+    val points: Int,
+    @SerializedName("total_points") val totalPoints: Int,
+    @SerializedName("points_on_bench") val pointsOnBench: Int,
+    @SerializedName("event_transfers") val eventTransfers: Int,
+    @SerializedName("event_transfers_cost") val eventTransfersCost: Int
+)
+
+data class EntryPick(
+    val element: Int,
+    val position: Int,
+    val multiplier: Int,
+    @SerializedName("is_captain") val isCaptain: Boolean,
+    @SerializedName("is_vice_captain") val isViceCaptain: Boolean
+)
+
+data class EntryTransfer(
+    @SerializedName("element_in") val elementIn: Int,
+    @SerializedName("element_in_cost") val elementInCost: Int = 0,
+    @SerializedName("element_out") val elementOut: Int,
+    @SerializedName("element_out_cost") val elementOutCost: Int = 0,
+    val event: Int,
+    val time: String = ""
+)
+
+data class SquadPlayerPick(
+    val player: ScoutPlayer,
+    val position: Int,
+    val multiplier: Int,
+    val isCaptain: Boolean,
+    val isViceCaptain: Boolean
+)
+
+data class ManagerTransferDetail(
+    val event: Int,
+    val playerOut: ScoutPlayer?,
+    val playerIn: ScoutPlayer?,
+    val costOut: Double,
+    val costIn: Double
+)
+
+data class ManagerSquadDetails(
+    val eventId: Int,
+    val activeChip: String?,
+    val points: Int,
+    val benchPoints: Int,
+    val transfersCount: Int,
+    val transfersCost: Int,
+    val starters: List<SquadPlayerPick>,
+    val bench: List<SquadPlayerPick>,
+    val recentTransfers: List<ManagerTransferDetail>
+)

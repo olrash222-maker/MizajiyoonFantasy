@@ -24,6 +24,17 @@ interface FplApiService {
         @Path("entryId") entryId: Int
     ): EntryHistoryResponse
 
+    @GET("entry/{entryId}/event/{eventId}/picks/")
+    suspend fun getEntryPicks(
+        @Path("entryId") entryId: Int,
+        @Path("eventId") eventId: Int
+    ): EntryPicksResponse
+
+    @GET("entry/{entryId}/transfers/")
+    suspend fun getEntryTransfers(
+        @Path("entryId") entryId: Int
+    ): List<EntryTransfer>
+
     companion object {
         private const val BASE_URL = "https://fantasy.premierleague.com/api/"
 
