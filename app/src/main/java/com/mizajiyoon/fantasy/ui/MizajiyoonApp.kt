@@ -284,9 +284,9 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                         label = "smart_tab_transition"
                     ) { tab ->
                         when (tab) {
-                            0 -> StandingsTab(state.standings)
+                            0 -> StandingsTab(state.standings, state.config.announcement)
                             1 -> GameweekTab(state.currentEvent, state.nextEvent, state.standings)
-                            2 -> ScoutTab(state.scoutPlayers)
+                            2 -> ScoutTab(state.scoutPlayers, state.smartLineup, state.config.adminCaptainNote)
                             3 -> CompareTab(
                                 standings = state.standings,
                                 first = state.firstManager,
