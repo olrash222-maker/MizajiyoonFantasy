@@ -174,7 +174,21 @@ data class SquadPlayerPick(
     val position: Int,
     val multiplier: Int,
     val isCaptain: Boolean,
-    val isViceCaptain: Boolean
+    val isViceCaptain: Boolean,
+    val livePoints: Int = 0
+)
+
+data class EventLiveResponse(
+    val elements: List<LiveElement> = emptyList()
+)
+
+data class LiveElement(
+    val id: Int,
+    val stats: LiveStats = LiveStats()
+)
+
+data class LiveStats(
+    @SerializedName("total_points") val totalPoints: Int = 0
 )
 
 data class ManagerTransferDetail(

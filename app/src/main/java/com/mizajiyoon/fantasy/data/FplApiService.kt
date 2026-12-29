@@ -35,6 +35,11 @@ interface FplApiService {
         @Path("entryId") entryId: Int
     ): List<EntryTransfer>
 
+    @GET("event/{eventId}/live/")
+    suspend fun getEventLive(
+        @Path("eventId") eventId: Int
+    ): EventLiveResponse
+
     companion object {
         private const val BASE_URL = "https://fantasy.premierleague.com/api/"
 

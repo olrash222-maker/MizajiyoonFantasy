@@ -282,6 +282,11 @@ class FplRepository(
         } catch (_: Exception) {
             emptyList()
         }
+        val livePointsMap = try {
+            api.getEventLive(eventId = eventId).elements.associate { it.id to it.stats.totalPoints }
+        } catch (_: Exception) {
+            emptyMap()
+        }
 
         val resolvedPicks = picksResp.picks.mapNotNull { pick ->
             val player = memoryAllPlayersMap[pick.element] ?: return@mapNotNull null
@@ -290,7 +295,8 @@ class FplRepository(
                 position = pick.position,
                 multiplier = pick.multiplier,
                 isCaptain = pick.isCaptain,
-                isViceCaptain = pick.isViceCaptain
+                isViceCaptain = pick.isViceCaptain,
+                livePoints = livePointsMap[pick.element] ?: 0
             )
         }.sortedBy { it.position }
 
