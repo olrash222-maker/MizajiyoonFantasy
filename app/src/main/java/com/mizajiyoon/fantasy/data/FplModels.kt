@@ -209,6 +209,7 @@ data class FplFixture(
     @SerializedName("kickoff_time") val kickoffTime: String? = null,
     val started: Boolean = false,
     val finished: Boolean = false,
+    @SerializedName("finished_provisional") val finishedProvisional: Boolean = false,
     val minutes: Int = 0,
     val stats: List<FixtureStat> = emptyList()
 )
@@ -234,6 +235,7 @@ data class FixtureDisplayItem(
     val kickoffTime: String?,
     val started: Boolean,
     val finished: Boolean,
+    val finishedProvisional: Boolean = false,
     val minutes: Int,
     val goalsHome: List<String> = emptyList(),
     val goalsAway: List<String> = emptyList(),

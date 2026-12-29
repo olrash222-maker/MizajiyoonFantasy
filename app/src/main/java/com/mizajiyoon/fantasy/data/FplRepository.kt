@@ -379,6 +379,7 @@ class FplRepository(
                     kickoffTime = f.kickoffTime,
                     started = f.started,
                     finished = f.finished,
+                    finishedProvisional = f.finishedProvisional,
                     minutes = f.minutes,
                     goalsHome = resolveStat(goals?.h.orEmpty()),
                     goalsAway = resolveStat(goals?.a.orEmpty()),
