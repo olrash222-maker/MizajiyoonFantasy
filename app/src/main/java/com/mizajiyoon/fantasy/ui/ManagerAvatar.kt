@@ -33,6 +33,9 @@ import kotlin.math.abs
 fun resolveAvatarRes(entry: StandingEntry): Int? {
     val haystack = "${entry.playerName} ${entry.entryName}".lowercase()
     return when {
+        haystack.contains("مهند") || haystack.contains("عطبراوي") || haystack.contains("mohannad") ||
+            haystack.contains("mohanad") || haystack.contains("atbarawi") ->
+            R.drawable.avatar_mohannad
         haystack.contains("عثمان") || haystack.contains("osman") || haystack.contains("othman") ->
             R.drawable.avatar_osman
         haystack.contains("محمد ابراهيم") || haystack.contains("محمد إبراهيم") ||
@@ -41,9 +44,6 @@ fun resolveAvatarRes(entry: StandingEntry): Int? {
         haystack.contains("معمر") || haystack.contains("moamar") || haystack.contains("muamar") ||
             haystack.contains("moammar") || haystack.contains("muammar") ->
             R.drawable.avatar_moamar
-        haystack.contains("مهند") || haystack.contains("عطبراوي") || haystack.contains("mohannad") ||
-            haystack.contains("mohanad") || haystack.contains("atbarawi") ->
-            R.drawable.avatar_mohannad
         haystack.contains("علي الرشيد") || haystack.contains("على الرشيد") ||
             (haystack.contains("ali") && (haystack.contains("rash") || haystack.contains("rasheed") || haystack.contains("alrash"))) ->
             R.drawable.avatar_ali_alrasheed

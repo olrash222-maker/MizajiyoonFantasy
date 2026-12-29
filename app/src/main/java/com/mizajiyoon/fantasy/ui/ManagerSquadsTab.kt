@@ -384,6 +384,27 @@ private fun SquadPitchRow(picks: List<SquadPlayerPick>) {
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
+                val displayPts = pick.livePoints * pick.multiplier.coerceAtLeast(1)
+                val ptsColor = when {
+                    displayPts >= 6 -> SunnyGold
+                    displayPts > 0 -> Color(0xFFB9F6CA)
+                    displayPts < 0 -> ElectricCoral
+                    else -> Color.White.copy(alpha = 0.78f)
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.Black.copy(alpha = 0.35f))
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = "$displayPts ن",
+                        color = ptsColor,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 10.sp
+                    )
+                }
             }
         }
     }
@@ -432,6 +453,12 @@ private fun SquadBenchCard(bench: List<SquadPlayerPick>) {
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${pick.livePoints} ن",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (pick.livePoints > 0) VibrantEmerald else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
