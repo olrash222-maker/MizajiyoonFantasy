@@ -4,12 +4,14 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -374,10 +376,14 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                             targetState = selectedTab,
                             transitionSpec = {
                                 val direction = if (targetState > initialState) 1 else -1
-                                (slideInHorizontally(animationSpec = tween(280)) { width -> width / 3 * direction } +
-                                    fadeIn(animationSpec = tween(240))) togetherWith
-                                    (slideOutHorizontally(animationSpec = tween(220)) { width -> -width / 3 * direction } +
-                                        fadeOut(animationSpec = tween(180)))
+                                (slideInHorizontally(
+                                    animationSpec = tween(260, easing = FastOutSlowInEasing)
+                                ) { width -> width / 4 * direction } +
+                                    fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))) togetherWith
+                                    (slideOutHorizontally(
+                                        animationSpec = tween(200, easing = FastOutSlowInEasing)
+                                    ) { width -> -width / 4 * direction } +
+                                        fadeOut(animationSpec = tween(160)))
                             },
                             label = "smart_tab_transition"
                         ) { tab ->
@@ -826,7 +832,8 @@ private fun StandingRow(
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
