@@ -109,6 +109,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mizajiyoon.fantasy.BuildConfig
 import com.mizajiyoon.fantasy.R
+import com.mizajiyoon.fantasy.data.FixtureDisplayItem
 import com.mizajiyoon.fantasy.data.FplEvent
 import com.mizajiyoon.fantasy.data.LeagueAward
 import com.mizajiyoon.fantasy.data.LeagueConfig
@@ -300,6 +301,27 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                     trackColor = VibrantEmerald.copy(alpha = 0.25f)
                 )
             }
+            if (state.lastUpdatedMillis > 0L && !state.isOfflineCache) {
+                val timeFmt = remember {
+                    SimpleDateFormat("hh:mm a", Locale("ar")).apply {
+                        timeZone = TimeZone.getTimeZone("Africa/Khartoum")
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(VibrantEmerald.copy(alpha = 0.10f))
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "آخر تحديث: ${timeFmt.format(java.util.Date(state.lastUpdatedMillis))} • يتحدث تلقائياً كل دقيقة",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.78f)
+                    )
+                }
+            }
             if (state.isOfflineCache) {
                 Box(
                     modifier = Modifier
@@ -365,7 +387,13 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                                     announcement = state.config.announcement,
                                     onManagerClick = viewModel::openManagerDetails
                                 )
-                                1 -> GameweekTab(state.currentEvent, state.nextEvent, state.standings)
+                                1 -> GameweekTab(
+                                    current = state.currentEvent,
+                                    next = state.nextEvent,
+                                    standings = state.standings,
+                                    fixtures = state.fixtures,
+                                    isLoadingFixtures = state.isLoadingFixtures
+                                )
                                 2 -> ScoutTab(state.scoutPlayers, state.smartLineup, state.config.adminCaptainNote)
                                 3 -> CompareTab(
                                     standings = state.standings,
@@ -913,7 +941,9 @@ private fun StandingRow(
 private fun GameweekTab(
     current: FplEvent?,
     next: FplEvent?,
-    standings: List<StandingEntry>
+    standings: List<StandingEntry>,
+    fixtures: List<FixtureDisplayItem>,
+    isLoadingFixtures: Boolean
 ) {
     val average = if (standings.isNotEmpty()) {
         standings.sumOf { it.eventTotal } / standings.size
@@ -988,10 +1018,43 @@ private fun GameweekTab(
                                 color = Color.White.copy(alpha = 0.85f),
                                 fontSize = 12.sp
                             )
+                            val countdownText = remember(event.deadlineTime) {
+                                formatDeadlineCountdown(event.deadlineTime)
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color.Black.copy(alpha = 0.24f))
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = countdownText,
+                                    color = SunnyGold,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 13.sp
+                                )
+                            }
                         }
                     }
                 }
             }
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "المباريات والروزنامة الكاملة 📅⚽",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            FixturesSection(
+                fixtures = fixtures,
+                isLoading = isLoadingFixtures,
+                initialEventId = current?.id ?: next?.id ?: 1
+            )
         }
     }
 }
@@ -1043,12 +1106,17 @@ private fun ScoutTab(
     var mode by remember { mutableIntStateOf(0) } // 0 = Smart Lineup Pitch, 1 = All Players List
     var selectedPos by remember { mutableIntStateOf(0) }
     var sortBy by remember { mutableIntStateOf(0) }
+    var searchQuery by remember { mutableStateOf("") }
 
-    val filtered = remember(players, selectedPos, sortBy) {
+    val filtered = remember(players, selectedPos, sortBy, searchQuery) {
         val posFiltered = if (selectedPos == 0) players else players.filter { it.positionType == selectedPos }
+        val q = searchQuery.trim().lowercase()
+        val queryFiltered = if (q.isEmpty()) posFiltered else posFiltered.filter {
+            it.name.lowercase().contains(q) || it.teamShort.lowercase().contains(q)
+        }
         when (sortBy) {
-            1 -> posFiltered.sortedByDescending { it.totalPoints }
-            else -> posFiltered.sortedByDescending { it.form }
+            1 -> queryFiltered.sortedByDescending { it.totalPoints }
+            else -> queryFiltered.sortedByDescending { it.form }
         }
     }
 
@@ -1084,6 +1152,17 @@ private fun ScoutTab(
         if (mode == 0 && smartLineup != null) {
             SmartLineupPitchView(smartLineup, captainNote)
         } else {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                placeholder = { Text("ابحث باسم اللاعب أو النادي (مثل: ARS)...") },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1769,4 +1848,17 @@ private fun AboutAppDialog(onDismiss: () -> Unit) {
             }
         }
     )
+}
+
+private fun formatDeadlineCountdown(iso: String): String {
+    val deadlineMs = parseIsoDeadlineMillis(iso) ?: return "جاري حساب الوقت..."
+    val diffMs = deadlineMs - System.currentTimeMillis()
+    if (diffMs <= 0L) {
+        return "🔒 الديدلاين قفل — الجولة جارية الآن"
+    }
+    val totalMinutes = diffMs / 60_000L
+    val days = totalMinutes / (24 * 60)
+    val hours = (totalMinutes % (24 * 60)) / 60
+    val minutes = totalMinutes % 60
+    return "فاضل: $days يوم • $hours ساعة • $minutes دقيقة"
 }
