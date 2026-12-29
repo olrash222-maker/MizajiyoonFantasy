@@ -2,6 +2,7 @@ package com.mizajiyoon.fantasy.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -26,6 +27,12 @@ val CardSurfaceTint = Color(0xFFE5F6EF)
 val TextPrimary = Color(0xFF102A2E)
 val TextSecondary = Color(0xFF537075)
 
+val DarkBackground = Color(0xFF0D1B1E)
+val DarkCardSurface = Color(0xFF16272B)
+val DarkCardSurfaceTint = Color(0xFF1E363B)
+val DarkTextPrimary = Color(0xFFE8F3F1)
+val DarkTextSecondary = Color(0xFF9FB8BC)
+
 val IbmPlexArabic = FontFamily(
     Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
     Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
@@ -45,7 +52,7 @@ private val MizajiyoonTypography = Typography(
     labelSmall = TextStyle(fontFamily = IbmPlexArabic, fontWeight = FontWeight.Normal, fontSize = 11.sp)
 )
 
-private val MizajiyoonColorScheme = lightColorScheme(
+private val MizajiyoonLightColorScheme = lightColorScheme(
     primary = VibrantEmerald,
     onPrimary = Color.White,
     secondary = SunnyGold,
@@ -60,10 +67,28 @@ private val MizajiyoonColorScheme = lightColorScheme(
     error = ElectricCoral
 )
 
+private val MizajiyoonDarkColorScheme = darkColorScheme(
+    primary = VibrantEmerald,
+    onPrimary = Color.White,
+    secondary = SunnyGold,
+    onSecondary = Color(0xFF2B1E00),
+    tertiary = RoyalPurple,
+    background = DarkBackground,
+    onBackground = DarkTextPrimary,
+    surface = DarkCardSurface,
+    onSurface = DarkTextPrimary,
+    surfaceVariant = DarkCardSurfaceTint,
+    onSurfaceVariant = DarkTextSecondary,
+    error = ElectricCoral
+)
+
 @Composable
-fun MizajiyoonTheme(content: @Composable () -> Unit) {
+fun MizajiyoonTheme(
+    darkTheme: Boolean = false,
+    content: @Composable () -> Unit
+) {
     MaterialTheme(
-        colorScheme = MizajiyoonColorScheme,
+        colorScheme = if (darkTheme) MizajiyoonDarkColorScheme else MizajiyoonLightColorScheme,
         typography = MizajiyoonTypography,
         content = content
     )
