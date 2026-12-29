@@ -305,6 +305,16 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
     if (showAddManagerDialog) {
         AddManagerDialog(onDismiss = { showAddManagerDialog = false })
     }
+
+    if (showAdminDialog) {
+        AdminPanelDialog(
+            config = state.config,
+            onSavePreview = { ann, note ->
+                viewModel.updateLocalConfig(ann, note)
+            },
+            onDismiss = { showAdminDialog = false }
+        )
+    }
 }
 
 @Composable
