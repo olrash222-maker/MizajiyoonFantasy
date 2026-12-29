@@ -209,7 +209,19 @@ data class FplFixture(
     @SerializedName("kickoff_time") val kickoffTime: String? = null,
     val started: Boolean = false,
     val finished: Boolean = false,
-    val minutes: Int = 0
+    val minutes: Int = 0,
+    val stats: List<FixtureStat> = emptyList()
+)
+
+data class FixtureStat(
+    val identifier: String = "",
+    val a: List<FixtureStatValue> = emptyList(),
+    val h: List<FixtureStatValue> = emptyList()
+)
+
+data class FixtureStatValue(
+    val value: Int = 0,
+    val element: Int = 0
 )
 
 data class FixtureDisplayItem(
@@ -222,7 +234,13 @@ data class FixtureDisplayItem(
     val kickoffTime: String?,
     val started: Boolean,
     val finished: Boolean,
-    val minutes: Int
+    val minutes: Int,
+    val goalsHome: List<String> = emptyList(),
+    val goalsAway: List<String> = emptyList(),
+    val assistsHome: List<String> = emptyList(),
+    val assistsAway: List<String> = emptyList(),
+    val bonusHome: List<String> = emptyList(),
+    val bonusAway: List<String> = emptyList()
 )
 
 data class ManagerTransferDetail(

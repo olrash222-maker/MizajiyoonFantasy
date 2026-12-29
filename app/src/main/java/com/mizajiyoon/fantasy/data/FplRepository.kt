@@ -69,7 +69,7 @@ class FplRepository(
         val allPlayers = bootstrap.elements.map { p ->
             ScoutPlayer(
                 id = p.id,
-                name = p.webName,
+                name = playerNameAr(p.webName),
                 teamShort = teamMap[p.team]?.shortName ?: "FPL",
                 positionType = p.elementType,
                 positionLabel = p.positionLabel,
@@ -335,13 +335,40 @@ class FplRepository(
     }
 
     suspend fun loadFixtures(): List<FixtureDisplayItem> {
-        if (memoryTeamShortMap.isEmpty()) {
+        if (memoryTeamShortMap.isEmpty() || memoryAllPlayersMap.isEmpty()) {
             val bootstrap = api.getBootstrapStatic()
+            val teamMap = bootstrap.teams.associateBy { it.id }
             memoryTeamShortMap = bootstrap.teams.associate { it.id to it.shortName }
+            memoryAllPlayersMap = bootstrap.elements.associate { p ->
+                p.id to ScoutPlayer(
+                    id = p.id,
+                    name = playerNameAr(p.webName),
+                    teamShort = teamMap[p.team]?.shortName ?: "FPL",
+                    positionType = p.elementType,
+                    positionLabel = p.positionLabel,
+                    price = p.price,
+                    totalPoints = p.totalPoints,
+                    form = p.formValue,
+                    epNext = p.epNextValue,
+                    ppg = p.ppgValue,
+                    selectedBy = p.selectedByPercent
+                )
+            }
         }
+
+        fun resolveStat(values: List<FixtureStatValue>): List<String> {
+            return values.map { sv ->
+                val name = memoryAllPlayersMap[sv.element]?.name ?: "لاعب"
+                if (sv.value > 1) "$name (${sv.value})" else name
+            }
+        }
+
         return api.getFixtures()
             .filter { it.event != null }
             .map { f ->
+                val goals = f.stats.firstOrNull { it.identifier == "goals_scored" }
+                val assists = f.stats.firstOrNull { it.identifier == "assists" }
+                val bonus = f.stats.firstOrNull { it.identifier == "bonus" }
                 FixtureDisplayItem(
                     id = f.id,
                     event = f.event ?: 0,
@@ -352,7 +379,13 @@ class FplRepository(
                     kickoffTime = f.kickoffTime,
                     started = f.started,
                     finished = f.finished,
-                    minutes = f.minutes
+                    minutes = f.minutes,
+                    goalsHome = resolveStat(goals?.h.orEmpty()),
+                    goalsAway = resolveStat(goals?.a.orEmpty()),
+                    assistsHome = resolveStat(assists?.h.orEmpty()),
+                    assistsAway = resolveStat(assists?.a.orEmpty()),
+                    bonusHome = resolveStat(bonus?.h.orEmpty()),
+                    bonusAway = resolveStat(bonus?.a.orEmpty())
                 )
             }
             .sortedWith(compareBy<FixtureDisplayItem> { it.event }.thenBy { it.kickoffTime ?: "" })
