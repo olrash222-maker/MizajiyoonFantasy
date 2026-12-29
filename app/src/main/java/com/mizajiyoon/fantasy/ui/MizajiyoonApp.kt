@@ -36,8 +36,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Leaderboard
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
@@ -56,6 +58,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -104,6 +107,7 @@ import com.mizajiyoon.fantasy.ui.theme.CardSurface
 import com.mizajiyoon.fantasy.ui.theme.CardSurfaceTint
 import com.mizajiyoon.fantasy.ui.theme.DeepTeal
 import com.mizajiyoon.fantasy.ui.theme.ElectricCoral
+import com.mizajiyoon.fantasy.ui.theme.MizajiyoonTheme
 import com.mizajiyoon.fantasy.ui.theme.RoyalPurple
 import com.mizajiyoon.fantasy.ui.theme.SkyBlue
 import com.mizajiyoon.fantasy.ui.theme.SunnyGold
@@ -122,8 +126,9 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
     var showAddManagerDialog by remember { mutableStateOf(false) }
     var showAdminDialog by remember { mutableStateOf(false) }
 
+    MizajiyoonTheme(darkTheme = state.isDarkMode) {
     Scaffold(
-        containerColor = AppBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -157,6 +162,13 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = { viewModel.toggleDarkMode() }) {
+                        Icon(
+                            imageVector = if (state.isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
+                            contentDescription = if (state.isDarkMode) "الوضع الفاتح" else "الوضع الداكن",
+                            tint = Color.White
+                        )
+                    }
                     IconButton(onClick = { showAdminDialog = true }) {
                         Icon(
                             imageVector = Icons.Default.AdminPanelSettings,
@@ -188,15 +200,15 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
         },
         bottomBar = {
             NavigationBar(
-                containerColor = CardSurface,
+                containerColor = MaterialTheme.colorScheme.surface,
                 tonalElevation = 8.dp
             ) {
                 val navColors = NavigationBarItemDefaults.colors(
                     selectedIconColor = VibrantEmerald,
                     selectedTextColor = VibrantEmerald,
-                    indicatorColor = CardSurfaceTint,
-                    unselectedIconColor = TextSecondary,
-                    unselectedTextColor = TextSecondary
+                    indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 NavigationBarItem(
                     selected = selectedTab == 0,
@@ -236,65 +248,94 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
             }
         }
     ) { padding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            when {
-                state.isLoading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center),
-                        color = VibrantEmerald
+            if (state.isRefreshing) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = SunnyGold,
+                    trackColor = VibrantEmerald.copy(alpha = 0.25f)
+                )
+            }
+            if (state.isOfflineCache) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(SunnyGold.copy(alpha = 0.2f))
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "وضع عدم الاتصال: يتم عرض آخر بيانات محفوظة",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                 }
-
-                state.error != null -> {
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = state.error ?: "",
-                            color = ElectricCoral,
-                            fontWeight = FontWeight.SemiBold
+            }
+            Box(modifier = Modifier.fillMaxSize()) {
+                when {
+                    state.isLoading -> {
+                        CircularProgressIndicator(
+                            modifier = Modifier.align(Alignment.Center),
+                            color = VibrantEmerald
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Button(
-                            onClick = { viewModel.refresh() },
-                            colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald)
+                    }
+
+                    state.error != null -> {
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("إعادة المحاولة")
+                            Text(
+                                text = state.error ?: "",
+                                color = ElectricCoral,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
+                                onClick = { viewModel.refresh() },
+                                colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald)
+                            ) {
+                                Text("إعادة المحاولة")
+                            }
                         }
                     }
-                }
 
-                else -> {
-                    AnimatedContent(
-                        targetState = selectedTab,
-                        transitionSpec = {
-                            val direction = if (targetState > initialState) 1 else -1
-                            (slideInHorizontally(animationSpec = tween(280)) { width -> width / 3 * direction } +
-                                fadeIn(animationSpec = tween(240))) togetherWith
-                                (slideOutHorizontally(animationSpec = tween(220)) { width -> -width / 3 * direction } +
-                                    fadeOut(animationSpec = tween(180)))
-                        },
-                        label = "smart_tab_transition"
-                    ) { tab ->
-                        when (tab) {
-                            0 -> StandingsTab(state.standings, state.config.announcement)
-                            1 -> GameweekTab(state.currentEvent, state.nextEvent, state.standings)
-                            2 -> ScoutTab(state.scoutPlayers, state.smartLineup, state.config.adminCaptainNote)
-                            3 -> CompareTab(
-                                standings = state.standings,
-                                first = state.firstManager,
-                                second = state.secondManager,
-                                onSelectFirst = viewModel::selectFirstManager,
-                                onSelectSecond = viewModel::selectSecondManager
-                            )
-                            4 -> AwardsTab(state.awards)
+                    else -> {
+                        AnimatedContent(
+                            targetState = selectedTab,
+                            transitionSpec = {
+                                val direction = if (targetState > initialState) 1 else -1
+                                (slideInHorizontally(animationSpec = tween(280)) { width -> width / 3 * direction } +
+                                    fadeIn(animationSpec = tween(240))) togetherWith
+                                    (slideOutHorizontally(animationSpec = tween(220)) { width -> -width / 3 * direction } +
+                                        fadeOut(animationSpec = tween(180)))
+                            },
+                            label = "smart_tab_transition"
+                        ) { tab ->
+                            when (tab) {
+                                0 -> StandingsTab(
+                                    standings = state.standings,
+                                    announcement = state.config.announcement,
+                                    onManagerClick = viewModel::openManagerDetails
+                                )
+                                1 -> GameweekTab(state.currentEvent, state.nextEvent, state.standings)
+                                2 -> ScoutTab(state.scoutPlayers, state.smartLineup, state.config.adminCaptainNote)
+                                3 -> CompareTab(
+                                    standings = state.standings,
+                                    first = state.firstManager,
+                                    second = state.secondManager,
+                                    onSelectFirst = viewModel::selectFirstManager,
+                                    onSelectSecond = viewModel::selectSecondManager
+                                )
+                                4 -> AwardsTab(state.awards)
+                            }
                         }
                     }
                 }
@@ -314,6 +355,17 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
             },
             onDismiss = { showAdminDialog = false }
         )
+    }
+
+    state.selectedManagerForDetails?.let { selectedManager ->
+        ManagerDetailsSheet(
+            manager = selectedManager,
+            history = state.selectedManagerHistory,
+            isLoading = state.isLoadingManagerHistory,
+            error = state.managerHistoryError,
+            onDismiss = viewModel::dismissManagerDetails
+        )
+    }
     }
 }
 
@@ -423,9 +475,9 @@ private fun AdminPanelDialog(
             if (!unlocked) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "أدخل رمز الأدمن (الافتراضي: 1020):",
+                        text = "أدخل رمز الأدمن للمتابعة:",
                         fontSize = 13.sp,
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
                         value = pinInput,
@@ -508,7 +560,11 @@ private fun AdminPanelDialog(
 }
 
 @Composable
-private fun StandingsTab(standings: List<StandingEntry>, announcement: String) {
+private fun StandingsTab(
+    standings: List<StandingEntry>,
+    announcement: String,
+    onManagerClick: (StandingEntry) -> Unit
+) {
     val leaderPoints = standings.firstOrNull()?.total?.coerceAtLeast(1) ?: 1
     val topThree = standings.take(3)
 
@@ -531,7 +587,7 @@ private fun StandingsTab(standings: List<StandingEntry>, announcement: String) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = announcement,
-                            color = Color(0xFF4E3400),
+                            color = MaterialTheme.colorScheme.onBackground,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         )
@@ -547,7 +603,11 @@ private fun StandingsTab(standings: List<StandingEntry>, announcement: String) {
         }
 
         items(standings, key = { it.entry }) { item ->
-            StandingRow(entry = item, leaderPoints = leaderPoints)
+            StandingRow(
+                entry = item,
+                leaderPoints = leaderPoints,
+                onClick = { onManagerClick(item) }
+            )
         }
     }
 }
@@ -659,7 +719,11 @@ private fun PodiumSpot(
 }
 
 @Composable
-private fun StandingRow(entry: StandingEntry, leaderPoints: Int) {
+private fun StandingRow(
+    entry: StandingEntry,
+    leaderPoints: Int,
+    onClick: () -> Unit
+) {
     val badgeColor = when (entry.rank) {
         1 -> SunnyGold
         2 -> VibrantEmerald
@@ -674,16 +738,18 @@ private fun StandingRow(entry: StandingEntry, leaderPoints: Int) {
     val deltaColor = when {
         entry.rankDelta > 0 -> VibrantEmerald
         entry.rankDelta < 0 -> ElectricCoral
-        else -> TextSecondary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val gap = leaderPoints - entry.total
     val progress = (entry.total.toFloat() / leaderPoints.toFloat()).coerceIn(0.08f, 1f)
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
