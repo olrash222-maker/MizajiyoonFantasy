@@ -1,5 +1,6 @@
 package com.mizajiyoon.fantasy.data
 
+import android.content.Context
 import com.google.gson.Gson
 import com.mizajiyoon.fantasy.BuildConfig
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,7 @@ data class LeagueDashboardData(
 )
 
 class FplRepository(
+    context: Context? = null,
     private val api: FplApiService = FplApiService.create(),
     private val leagueId: Int = BuildConfig.LEAGUE_ID
 ) {
@@ -29,6 +31,11 @@ class FplRepository(
         .build()
 
     private val gson = Gson()
+    private val prefs = context?.applicationContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    @Volatile
+    private var memoryDashboardCache: LeagueDashboardData? = null
+    private val memoryHistoryCache = mutableMapOf<Int, EntryHistoryResponse>()
 
     suspend fun loadDashboard(): LeagueDashboardData {
         val allStandings = mutableListOf<StandingEntry>()
@@ -74,7 +81,7 @@ class FplRepository(
         val awards = computeAwards(allStandings)
         val config = fetchRemoteConfig()
 
-        return LeagueDashboardData(
+        val data = LeagueDashboardData(
             leagueName = leagueName,
             standings = allStandings,
             currentEvent = currentEvent,
@@ -84,15 +91,98 @@ class FplRepository(
             smartLineup = smartLineup,
             config = config
         )
+        saveDashboardCache(data)
+        return data
     }
 
-    private fun buildSmartLineup(players: List<ScoutPlayer>): SmartLineup {
-        val sortedByScore = players.sortedByDescending { it.scoutScore }
+    fun getCachedDashboard(): LeagueDashboardData? {
+        memoryDashboardCache?.let { return it }
+        val json = prefs?.getString(KEY_DASHBOARD_CACHE, null) ?: return null
+        return try {
+            gson.fromJson(json, LeagueDashboardData::class.java).also {
+                memoryDashboardCache = it
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
 
-        val gk = sortedByScore.firstOrNull { it.positionType == 1 }
-        val defs = sortedByScore.filter { it.positionType == 2 }.take(3)
-        val mids = sortedByScore.filter { it.positionType == 3 }.take(4)
-        val fwds = sortedByScore.filter { it.positionType == 4 }.take(3)
+    private fun saveDashboardCache(data: LeagueDashboardData) {
+        memoryDashboardCache = data
+        try {
+            prefs?.edit()?.putString(KEY_DASHBOARD_CACHE, gson.toJson(data))?.apply()
+        } catch (_: Exception) {
+            // ignore disk cache write failure
+        }
+    }
+
+    private fun buildSmartLineup(
+        players: List<ScoutPlayer>,
+        maxBudget: Double = 100.0,
+        maxPerTeam: Int = 3
+    ): SmartLineup {
+        val byPosition = mapOf(
+            1 to players.filter { it.positionType == 1 }.sortedByDescending { it.scoutScore },
+            2 to players.filter { it.positionType == 2 }.sortedByDescending { it.scoutScore },
+            3 to players.filter { it.positionType == 3 }.sortedByDescending { it.scoutScore },
+            4 to players.filter { it.positionType == 4 }.sortedByDescending { it.scoutScore }
+        )
+
+        val requiredCounts = linkedMapOf(
+            1 to 1,
+            2 to 3,
+            3 to 4,
+            4 to 3
+        )
+
+        // Precompute cheapest possible cost per slot as a budget reserve
+        val minPriceByPos = requiredCounts.keys.associateWith { pos ->
+            byPosition[pos]?.minOfOrNull { it.price } ?: 4.0
+        }
+
+        val selectedByPos = mutableMapOf(
+            1 to mutableListOf<ScoutPlayer>(),
+            2 to mutableListOf<ScoutPlayer>(),
+            3 to mutableListOf<ScoutPlayer>(),
+            4 to mutableListOf<ScoutPlayer>()
+        )
+        val teamCounts = mutableMapOf<String, Int>()
+        val selectedIds = mutableSetOf<Int>()
+        var remainingBudget = maxBudget
+
+        val remainingSlots = requiredCounts.toMutableMap()
+
+        for ((pos, needed) in requiredCounts) {
+            val candidates = byPosition[pos].orEmpty()
+            repeat(needed) {
+                remainingSlots[pos] = (remainingSlots[pos] ?: 1) - 1
+                val minReserve = remainingSlots.entries.sumOf { (rPos, count) ->
+                    (minPriceByPos[rPos] ?: 4.0) * count
+                }
+                val pick = candidates.firstOrNull { player ->
+                    player.id !in selectedIds &&
+                        (teamCounts[player.teamShort] ?: 0) < maxPerTeam &&
+                        (player.price + minReserve) <= remainingBudget + 1e-6
+                } ?: candidates
+                    .filter { player ->
+                        player.id !in selectedIds &&
+                            (teamCounts[player.teamShort] ?: 0) < maxPerTeam
+                    }
+                    .minByOrNull { it.price }
+
+                if (pick != null) {
+                    selectedByPos[pos]?.add(pick)
+                    selectedIds.add(pick.id)
+                    teamCounts[pick.teamShort] = (teamCounts[pick.teamShort] ?: 0) + 1
+                    remainingBudget -= pick.price
+                }
+            }
+        }
+
+        val gk = selectedByPos[1]?.firstOrNull()
+        val defs = selectedByPos[2].orEmpty()
+        val mids = selectedByPos[3].orEmpty()
+        val fwds = selectedByPos[4].orEmpty()
 
         val startingXi = listOfNotNull(gk) + defs + mids + fwds
         val captains = startingXi.sortedByDescending { it.scoutScore }
@@ -128,7 +218,36 @@ class FplRepository(
     }
 
     suspend fun loadEntryHistory(entryId: Int): EntryHistoryResponse {
-        return api.getEntryHistory(entryId)
+        val response = api.getEntryHistory(entryId)
+        saveHistoryCache(entryId, response)
+        return response
+    }
+
+    fun getCachedEntryHistory(entryId: Int): EntryHistoryResponse? {
+        memoryHistoryCache[entryId]?.let { return it }
+        val json = prefs?.getString("$KEY_HISTORY_PREFIX$entryId", null) ?: return null
+        return try {
+            gson.fromJson(json, EntryHistoryResponse::class.java).also {
+                memoryHistoryCache[entryId] = it
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun saveHistoryCache(entryId: Int, response: EntryHistoryResponse) {
+        memoryHistoryCache[entryId] = response
+        try {
+            prefs?.edit()?.putString("$KEY_HISTORY_PREFIX$entryId", gson.toJson(response))?.apply()
+        } catch (_: Exception) {
+            // ignore disk cache write failure
+        }
+    }
+
+    companion object {
+        private const val PREFS_NAME = "mizajiyoon_cache"
+        private const val KEY_DASHBOARD_CACHE = "dashboard_json"
+        private const val KEY_HISTORY_PREFIX = "history_"
     }
 
     private fun computeAwards(standings: List<StandingEntry>): List<LeagueAward> {
