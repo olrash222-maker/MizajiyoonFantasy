@@ -62,27 +62,52 @@ fun FixturesSection(
         mutableIntStateOf(initialEventId)
     }
     var selectedFixture by remember { mutableStateOf<FixtureDisplayItem?>(null) }
+    var liveOnly by remember { mutableStateOf(false) }
 
-    val matches = remember(fixtures, selectedEvent) {
-        fixtures.filter { it.event == selectedEvent }
+    val matches = remember(fixtures, selectedEvent, liveOnly) {
+        if (liveOnly) {
+            fixtures.filter { it.started && !it.finished && !it.finishedProvisional }
+        } else {
+            fixtures.filter { it.event == selectedEvent }
+        }
     }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Horizontal GW1..GW38 selector
+        // Horizontal GW1..GW38 selector + Live Only chip
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            FilterChip(
+                selected = liveOnly,
+                onClick = { liveOnly = !liveOnly },
+                label = {
+                    Text(
+                        text = "مباشر فقط 🔴",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = ElectricCoral,
+                    selectedLabelColor = Color.White,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    labelColor = ElectricCoral
+                )
+            )
             events.forEach { gw ->
-                val isSelected = gw == selectedEvent
+                val isSelected = !liveOnly && gw == selectedEvent
                 FilterChip(
                     selected = isSelected,
-                    onClick = { selectedEvent = gw },
+                    onClick = {
+                        liveOnly = false
+                        selectedEvent = gw
+                    },
                     label = {
                         Text(
                             text = "GW$gw",
@@ -255,7 +280,40 @@ private fun FixtureMatchCard(
                 color = statusColor,
                 textAlign = TextAlign.Center
             )
+            if (!fixture.started && !isFinished) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    FdrBadge(difficulty = fixture.homeDifficulty)
+                    FdrBadge(difficulty = fixture.awayDifficulty)
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun FdrBadge(difficulty: Int) {
+    val (label, bgColor) = when (difficulty) {
+        1, 2 -> "سهل ($difficulty)" to VibrantEmerald
+        3 -> "متوسط ($difficulty)" to SunnyGold
+        4 -> "صعب ($difficulty)" to Color(0xFFFF7043)
+        else -> "نار ($difficulty)" to ElectricCoral
+    }
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(bgColor.copy(alpha = 0.16f))
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = bgColor
+        )
     }
 }
 

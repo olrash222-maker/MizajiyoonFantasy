@@ -388,6 +388,25 @@ private fun SquadPitchRow(picks: List<SquadPlayerPick>) {
                         isGoalkeeper = pick.player.positionType == 1,
                         size = 40.dp
                     )
+                    if (pick.player.status != "a") {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .size(15.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (pick.player.status == "d") SunnyGold else ElectricCoral
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "!",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.Black
+                            )
+                        }
+                    }
                     if (pick.isCaptain || pick.isViceCaptain) {
                         Box(
                             modifier = Modifier
