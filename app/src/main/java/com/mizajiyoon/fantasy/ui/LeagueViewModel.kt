@@ -315,17 +315,6 @@ class LeagueViewModel(
         }
     }
 
-    fun sendBroadcastNotification(
-        title: String,
-        body: String,
-        onResult: (Boolean) -> Unit
-    ) {
-        viewModelScope.launch {
-            val ok = repository.sendBroadcastNotification(title = title, body = body)
-            onResult(ok)
-        }
-    }
-
     companion object {
         private const val AUTO_REFRESH_INTERVAL_MS = 60_000L
     }
