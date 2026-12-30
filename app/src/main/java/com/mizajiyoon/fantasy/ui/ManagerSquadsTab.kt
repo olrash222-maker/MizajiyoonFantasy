@@ -1,6 +1,8 @@
 package com.mizajiyoon.fantasy.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -22,12 +24,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +51,7 @@ import com.mizajiyoon.fantasy.data.ManagerSquadDetails
 import com.mizajiyoon.fantasy.data.ManagerTransferDetail
 import com.mizajiyoon.fantasy.data.SquadPlayerPick
 import com.mizajiyoon.fantasy.data.StandingEntry
+import com.mizajiyoon.fantasy.data.teamNameAr
 import com.mizajiyoon.fantasy.ui.theme.DeepTeal
 import com.mizajiyoon.fantasy.ui.theme.ElectricCoral
 import com.mizajiyoon.fantasy.ui.theme.SkyBlue
@@ -63,8 +73,10 @@ fun ManagerSquadsTab(
         }
     }
 
+    var selectedPlayer by remember { mutableStateOf<SquadPlayerPick?>(null) }
+
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.fillMaxSize()
     ) {
@@ -163,13 +175,19 @@ fun ManagerSquadsTab(
 
                 // Pitch with starting XI + jerseys
                 item {
-                    SquadPitchCard(starters = squadDetails.starters)
+                    SquadPitchCard(
+                        starters = squadDetails.starters,
+                        onPlayerClick = { selectedPlayer = it }
+                    )
                 }
 
                 // Bench row
                 if (squadDetails.bench.isNotEmpty()) {
                     item {
-                        SquadBenchCard(bench = squadDetails.bench)
+                        SquadBenchCard(
+                            bench = squadDetails.bench,
+                            onPlayerClick = { selectedPlayer = it }
+                        )
                     }
                 }
 
@@ -183,6 +201,13 @@ fun ManagerSquadsTab(
                 }
             }
         }
+    }
+
+    selectedPlayer?.let { pick ->
+        PlayerDetailsSheet(
+            pick = pick,
+            onDismiss = { selectedPlayer = null }
+        )
     }
 }
 
@@ -325,7 +350,10 @@ private fun MiniMetricBox(
 }
 
 @Composable
-private fun SquadPitchCard(starters: List<SquadPlayerPick>) {
+private fun SquadPitchCard(
+    starters: List<SquadPlayerPick>,
+    onPlayerClick: (SquadPlayerPick) -> Unit
+) {
     val gks = starters.filter { it.player.positionType == 1 }
     val defs = starters.filter { it.player.positionType == 2 }
     val mids = starters.filter { it.player.positionType == 3 }
@@ -352,41 +380,62 @@ private fun SquadPitchCard(starters: List<SquadPlayerPick>) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "التشكيلة الأساسية (11 لاعب)",
+                    text = "التشكيلة الأساسية • اضغط على أي لاعب لتفاصيله",
                     color = SunnyGold,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 13.sp
+                    fontSize = 12.sp
                 )
-                if (gks.isNotEmpty()) SquadPitchRow(gks)
-                if (defs.isNotEmpty()) SquadPitchRow(defs)
-                if (mids.isNotEmpty()) SquadPitchRow(mids)
-                if (fwds.isNotEmpty()) SquadPitchRow(fwds)
+                if (gks.isNotEmpty()) SquadPitchRow(gks, onPlayerClick)
+                if (defs.isNotEmpty()) SquadPitchRow(defs, onPlayerClick)
+                if (mids.isNotEmpty()) SquadPitchRow(mids, onPlayerClick)
+                if (fwds.isNotEmpty()) SquadPitchRow(fwds, onPlayerClick)
             }
         }
     }
 }
 
 @Composable
-private fun SquadPitchRow(picks: List<SquadPlayerPick>) {
+private fun SquadPitchRow(
+    picks: List<SquadPlayerPick>,
+    onPlayerClick: (SquadPlayerPick) -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
         picks.forEach { pick ->
+            val borderColor = when {
+                pick.isCaptain -> SunnyGold.copy(alpha = 0.85f)
+                pick.isViceCaptain -> SkyBlue.copy(alpha = 0.70f)
+                else -> Color.White.copy(alpha = 0.22f)
+            }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .width(68.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black.copy(alpha = 0.20f))
-                    .padding(vertical = 6.dp, horizontal = 2.dp)
+                    .width(72.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.16f),
+                                Color.Black.copy(alpha = 0.26f)
+                            )
+                        )
+                    )
+                    .border(
+                        width = if (pick.isCaptain) 1.5.dp else 1.dp,
+                        color = borderColor,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    .clickable { onPlayerClick(pick) }
+                    .padding(vertical = 7.dp, horizontal = 3.dp)
             ) {
                 Box(contentAlignment = Alignment.TopEnd) {
                     JerseyIcon(
                         teamShort = pick.player.teamShort,
                         isGoalkeeper = pick.player.positionType == 1,
-                        size = 40.dp
+                        size = 42.dp
                     )
                     if (pick.player.status != "a") {
                         Box(
@@ -410,7 +459,7 @@ private fun SquadPitchRow(picks: List<SquadPlayerPick>) {
                     if (pick.isCaptain || pick.isViceCaptain) {
                         Box(
                             modifier = Modifier
-                                .size(16.dp)
+                                .size(17.dp)
                                 .clip(CircleShape)
                                 .background(if (pick.isCaptain) SunnyGold else SkyBlue),
                             contentAlignment = Alignment.Center
@@ -424,16 +473,25 @@ private fun SquadPitchRow(picks: List<SquadPlayerPick>) {
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = pick.player.name,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.Black.copy(alpha = 0.34f))
+                        .padding(horizontal = 3.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = pick.player.name,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
+                }
                 val hasPlayed = pick.minutes > 0
                 val displayPts = pick.livePoints * pick.multiplier.coerceAtLeast(1)
                 val ptsColor = when {
@@ -443,15 +501,15 @@ private fun SquadPitchRow(picks: List<SquadPlayerPick>) {
                     displayPts < 0 -> ElectricCoral
                     else -> Color.White.copy(alpha = 0.85f)
                 }
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .background(
-                            if (hasPlayed) Color.Black.copy(alpha = 0.38f)
+                            if (hasPlayed) Color.Black.copy(alpha = 0.45f)
                             else Color.Black.copy(alpha = 0.16f)
                         )
-                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                        .padding(horizontal = 7.dp, vertical = 1.dp)
                 ) {
                     Text(
                         text = if (hasPlayed) "$displayPts ن" else "لم يلعب",
@@ -466,10 +524,14 @@ private fun SquadPitchRow(picks: List<SquadPlayerPick>) {
 }
 
 @Composable
-private fun SquadBenchCard(bench: List<SquadPlayerPick>) {
+private fun SquadBenchCard(
+    bench: List<SquadPlayerPick>,
+    onPlayerClick: (SquadPlayerPick) -> Unit
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -492,8 +554,9 @@ private fun SquadBenchCard(bench: List<SquadPlayerPick>) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .width(72.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { onPlayerClick(pick) }
                             .padding(vertical = 8.dp, horizontal = 4.dp)
                     ) {
                         JerseyIcon(
@@ -606,6 +669,138 @@ private fun TransfersCard(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlayerDetailsSheet(
+    pick: SquadPlayerPick,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val p = pick.player
+    val liveTotal = pick.livePoints * pick.multiplier.coerceAtLeast(1)
+    val statusInfo = when (p.status) {
+        "a" -> "متاح للعب ✅" to VibrantEmerald
+        "d" -> "مشكوك في مشاركته ⚠️" to SunnyGold
+        "i" -> "مصاب 🚑" to ElectricCoral
+        "s" -> "موقوف 🟥" to ElectricCoral
+        else -> "غير متاح" to ElectricCoral
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                JerseyIcon(
+                    teamShort = p.teamShort,
+                    isGoalkeeper = p.positionType == 1,
+                    size = 56.dp
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = p.name,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 20.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (pick.isCaptain) {
+                            Text(
+                                text = "كابتن (×${pick.multiplier})",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = SunnyGold
+                            )
+                        } else if (pick.isViceCaptain) {
+                            Text(
+                                text = "نائب",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = SkyBlue
+                            )
+                        }
+                    }
+                    Text(
+                        text = "${teamNameAr(p.teamShort)} • ${p.positionLabel}",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = statusInfo.first,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = statusInfo.second
+                    )
+                }
+            }
+
+            // Stats grid 1
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                MiniMetricBox(
+                    label = "نقاط الجولة",
+                    value = if (pick.minutes > 0) "$liveTotal" else "لم يلعب",
+                    accent = if (liveTotal > 0) VibrantEmerald else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                MiniMetricBox(
+                    label = "الدقائق",
+                    value = "${pick.minutes}'",
+                    accent = SkyBlue,
+                    modifier = Modifier.weight(1f)
+                )
+                MiniMetricBox(
+                    label = "إجمالي الموسم",
+                    value = "${p.totalPoints}",
+                    accent = SunnyGold,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Stats grid 2
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                MiniMetricBox("السعر", "£${p.price}m", VibrantEmerald, Modifier.weight(1f))
+                MiniMetricBox("الفورم", "${p.form}", SkyBlue, Modifier.weight(1f))
+                MiniMetricBox("التوقع", "${p.epNext}", SunnyGold, Modifier.weight(1f))
+            }
+
+            // Extra row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                MiniMetricBox("الملكية", "${p.selectedBy}%", VibrantEmerald, Modifier.weight(1f))
+                MiniMetricBox("معدل/مباراة", "${p.ppg}", SkyBlue, Modifier.weight(1f))
             }
         }
     }

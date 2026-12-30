@@ -189,9 +189,11 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                             )
                             Text(
                                 text = state.currentEvent?.let {
-                                    "الجولة ${it.id} • كود الدوري: ${BuildConfig.LEAGUE_ID}"
+                                    "الجولة ${it.id} • ${BuildConfig.LEAGUE_ID}"
                                 } ?: "كود الدوري: ${BuildConfig.LEAGUE_ID}",
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 color = Color.White.copy(alpha = 0.88f)
                             )
                         }
@@ -223,15 +225,6 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = VibrantEmerald
                 )
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { showAddManagerDialog = true },
-                containerColor = SunnyGold,
-                contentColor = Color(0xFF2B1E00),
-                icon = { Icon(Icons.Default.PersonAdd, contentDescription = null) },
-                text = { Text("مدرب جديد", fontWeight = FontWeight.Bold) }
             )
         },
         bottomBar = {
