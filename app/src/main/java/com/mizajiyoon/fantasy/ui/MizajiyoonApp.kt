@@ -118,17 +118,12 @@ import com.mizajiyoon.fantasy.data.LeagueConfig
 import com.mizajiyoon.fantasy.data.ScoutPlayer
 import com.mizajiyoon.fantasy.data.SmartLineup
 import com.mizajiyoon.fantasy.data.StandingEntry
-import com.mizajiyoon.fantasy.ui.theme.AppBackground
-import com.mizajiyoon.fantasy.ui.theme.CardSurface
-import com.mizajiyoon.fantasy.ui.theme.CardSurfaceTint
 import com.mizajiyoon.fantasy.ui.theme.DeepTeal
 import com.mizajiyoon.fantasy.ui.theme.ElectricCoral
 import com.mizajiyoon.fantasy.ui.theme.MizajiyoonTheme
 import com.mizajiyoon.fantasy.ui.theme.RoyalPurple
 import com.mizajiyoon.fantasy.ui.theme.SkyBlue
 import com.mizajiyoon.fantasy.ui.theme.SunnyGold
-import com.mizajiyoon.fantasy.ui.theme.TextPrimary
-import com.mizajiyoon.fantasy.ui.theme.TextSecondary
 import com.mizajiyoon.fantasy.ui.theme.VibrantEmerald
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -941,7 +936,7 @@ private fun StandingRow(
                     text = if (gap == 0) "المتصدر ⭐" else "-$gap ن",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (gap == 0) SunnyGold else TextSecondary
+                    color = if (gap == 0) SunnyGold else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -1668,11 +1663,11 @@ private fun AwardsTab(awards: List<LeagueAward>) {
     ) {
         items(awards) { award ->
             val gradient = when (award.title) {
-                "ملك الجولة" -> listOf(SunnyGold.copy(alpha = 0.25f), CardSurface)
-                "المنحوس" -> listOf(ElectricCoral.copy(alpha = 0.18f), CardSurface)
-                "الصاروخ الصاعد" -> listOf(VibrantEmerald.copy(alpha = 0.20f), CardSurface)
-                "السقوط الحر" -> listOf(SkyBlue.copy(alpha = 0.18f), CardSurface)
-                else -> listOf(RoyalPurple.copy(alpha = 0.18f), CardSurface)
+                "ملك الجولة" -> listOf(SunnyGold.copy(alpha = 0.25f), MaterialTheme.colorScheme.surface)
+                "المنحوس" -> listOf(ElectricCoral.copy(alpha = 0.18f), MaterialTheme.colorScheme.surface)
+                "الصاروخ الصاعد" -> listOf(VibrantEmerald.copy(alpha = 0.20f), MaterialTheme.colorScheme.surface)
+                "السقوط الحر" -> listOf(SkyBlue.copy(alpha = 0.18f), MaterialTheme.colorScheme.surface)
+                else -> listOf(RoyalPurple.copy(alpha = 0.18f), MaterialTheme.colorScheme.surface)
             }
 
             Card(
