@@ -293,6 +293,26 @@ class FplRepository(
         }
     }
 
+    suspend fun sendBroadcastNotification(
+        title: String,
+        body: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val payload = hashMapOf(
+                "title" to title.trim().ifBlank { "فانتازي المزاجيين" },
+                "body" to body.trim(),
+                "createdAt" to System.currentTimeMillis()
+            )
+            FirebaseFirestore.getInstance()
+                .collection("notifications")
+                .add(payload)
+                .await()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     suspend fun loadEntryHistory(entryId: Int): EntryHistoryResponse {
         val response = api.getEntryHistory(entryId)
         saveHistoryCache(entryId, response)
