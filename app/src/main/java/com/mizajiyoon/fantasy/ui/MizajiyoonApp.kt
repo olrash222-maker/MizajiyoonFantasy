@@ -139,6 +139,21 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
     var showAdminDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
     var adminTapCount by remember { mutableIntStateOf(0) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_START -> viewModel.setAutoRefreshEnabled(true)
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> viewModel.setAutoRefreshEnabled(false)
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     LaunchedEffect(state.nextEvent?.id, state.nextEvent?.deadlineTime) {
         val next = state.nextEvent ?: return@LaunchedEffect
