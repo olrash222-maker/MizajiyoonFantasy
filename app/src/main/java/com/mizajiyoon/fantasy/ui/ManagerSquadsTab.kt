@@ -1,6 +1,7 @@
 package com.mizajiyoon.fantasy.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -367,15 +368,66 @@ private fun SquadPitchCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color(0xFF0A8F5D), Color(0xFF056642), DeepTeal)
-                    )
-                )
-                .padding(horizontal = 8.dp, vertical = 16.dp)
+                .background(Color(0xFF0A7D4F))
         ) {
+            // Mowed grass stripes + white pitch markings
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val w = size.width
+                val h = size.height
+                val stripeCount = 8
+                val stripeH = h / stripeCount
+                for (i in 0 until stripeCount) {
+                    if (i % 2 == 0) {
+                        drawRect(
+                            color = Color.White.copy(alpha = 0.045f),
+                            topLeft = androidx.compose.ui.geometry.Offset(0f, i * stripeH),
+                            size = androidx.compose.ui.geometry.Size(w, stripeH)
+                        )
+                    }
+                }
+                val lineColor = Color.White.copy(alpha = 0.24f)
+                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+                // Outer boundary
+                drawRect(
+                    color = lineColor,
+                    topLeft = androidx.compose.ui.geometry.Offset(10.dp.toPx(), 10.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(w - 20.dp.toPx(), h - 20.dp.toPx()),
+                    style = stroke
+                )
+                // Halfway line
+                drawLine(
+                    color = lineColor,
+                    start = androidx.compose.ui.geometry.Offset(10.dp.toPx(), h / 2f),
+                    end = androidx.compose.ui.geometry.Offset(w - 10.dp.toPx(), h / 2f),
+                    strokeWidth = 2.dp.toPx()
+                )
+                // Center circle
+                drawCircle(
+                    color = lineColor,
+                    radius = w * 0.14f,
+                    center = androidx.compose.ui.geometry.Offset(w / 2f, h / 2f),
+                    style = stroke
+                )
+                // Top penalty box
+                drawRect(
+                    color = lineColor,
+                    topLeft = androidx.compose.ui.geometry.Offset(w * 0.24f, 10.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(w * 0.52f, h * 0.13f),
+                    style = stroke
+                )
+                // Bottom penalty box
+                drawRect(
+                    color = lineColor,
+                    topLeft = androidx.compose.ui.geometry.Offset(w * 0.24f, h - 10.dp.toPx() - h * 0.13f),
+                    size = androidx.compose.ui.geometry.Size(w * 0.52f, h * 0.13f),
+                    style = stroke
+                )
+            }
+
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -399,27 +451,32 @@ private fun SquadPitchRow(
     picks: List<SquadPlayerPick>,
     onPlayerClick: (SquadPlayerPick) -> Unit
 ) {
+    val isCrowded = picks.size >= 5
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        horizontalArrangement = if (isCrowded) Arrangement.spacedBy(4.dp) else Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
         picks.forEach { pick ->
             val borderColor = when {
                 pick.isCaptain -> SunnyGold.copy(alpha = 0.85f)
                 pick.isViceCaptain -> SkyBlue.copy(alpha = 0.70f)
-                else -> Color.White.copy(alpha = 0.22f)
+                else -> Color.White.copy(alpha = 0.24f)
+            }
+            val cardModifier = if (isCrowded) {
+                Modifier.weight(1f)
+            } else {
+                Modifier.width(78.dp)
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .width(72.dp)
+                modifier = cardModifier
                     .clip(RoundedCornerShape(14.dp))
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
                                 Color.White.copy(alpha = 0.16f),
-                                Color.Black.copy(alpha = 0.26f)
+                                Color.Black.copy(alpha = 0.28f)
                             )
                         )
                     )
@@ -429,19 +486,19 @@ private fun SquadPitchRow(
                         shape = RoundedCornerShape(14.dp)
                     )
                     .clickable { onPlayerClick(pick) }
-                    .padding(vertical = 7.dp, horizontal = 3.dp)
+                    .padding(vertical = 6.dp, horizontal = 2.dp)
             ) {
                 Box(contentAlignment = Alignment.TopEnd) {
                     JerseyIcon(
                         teamShort = pick.player.teamShort,
                         isGoalkeeper = pick.player.positionType == 1,
-                        size = 42.dp
+                        size = if (isCrowded) 34.dp else 42.dp
                     )
                     if (pick.player.status != "a") {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .size(15.dp)
+                                .size(14.dp)
                                 .clip(CircleShape)
                                 .background(
                                     if (pick.player.status == "d") SunnyGold else ElectricCoral
@@ -450,7 +507,7 @@ private fun SquadPitchRow(
                         ) {
                             Text(
                                 text = "!",
-                                fontSize = 9.sp,
+                                fontSize = 8.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.Black
                             )
@@ -459,14 +516,14 @@ private fun SquadPitchRow(
                     if (pick.isCaptain || pick.isViceCaptain) {
                         Box(
                             modifier = Modifier
-                                .size(17.dp)
+                                .size(16.dp)
                                 .clip(CircleShape)
                                 .background(if (pick.isCaptain) SunnyGold else SkyBlue),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = if (pick.isCaptain) "C" else "V",
-                                fontSize = 9.sp,
+                                fontSize = 8.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.Black
                             )
@@ -478,15 +535,15 @@ private fun SquadPitchRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color.Black.copy(alpha = 0.34f))
-                        .padding(horizontal = 3.dp, vertical = 2.dp),
+                        .background(Color.Black.copy(alpha = 0.36f))
+                        .padding(horizontal = 2.dp, vertical = 2.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = pick.player.name,
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
+                        fontSize = if (isCrowded) 9.sp else 10.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center
@@ -495,7 +552,7 @@ private fun SquadPitchRow(
                 val hasPlayed = pick.minutes > 0
                 val displayPts = pick.livePoints * pick.multiplier.coerceAtLeast(1)
                 val ptsColor = when {
-                    !hasPlayed -> Color.White.copy(alpha = 0.65f)
+                    !hasPlayed -> Color.White.copy(alpha = 0.72f)
                     displayPts >= 6 -> SunnyGold
                     displayPts > 0 -> Color(0xFFB9F6CA)
                     displayPts < 0 -> ElectricCoral
@@ -507,15 +564,16 @@ private fun SquadPitchRow(
                         .clip(RoundedCornerShape(6.dp))
                         .background(
                             if (hasPlayed) Color.Black.copy(alpha = 0.45f)
-                            else Color.Black.copy(alpha = 0.16f)
+                            else Color.Black.copy(alpha = 0.18f)
                         )
-                        .padding(horizontal = 7.dp, vertical = 1.dp)
+                        .padding(horizontal = if (isCrowded) 4.dp else 7.dp, vertical = 1.dp)
                 ) {
                     Text(
                         text = if (hasPlayed) "$displayPts ن" else "لم يلعب",
                         color = ptsColor,
                         fontWeight = if (hasPlayed) FontWeight.ExtraBold else FontWeight.Medium,
-                        fontSize = if (hasPlayed) 10.sp else 9.sp
+                        fontSize = if (hasPlayed) 9.5.sp else 8.5.sp,
+                        maxLines = 1
                     )
                 }
             }

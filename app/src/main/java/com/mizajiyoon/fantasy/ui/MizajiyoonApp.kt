@@ -1270,7 +1270,7 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "تشكيلة الجولة الذكية (3-4-3) • التكلفة: £${"%.1f".format(lineup.totalCost)}m",
+                        text = "تشكيلة الجولة الذكية (3-4-3) • التكلفة: \u200E£${String.format(Locale.US, "%.1f", lineup.totalCost)}m\u200E",
                         color = SunnyGold,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp

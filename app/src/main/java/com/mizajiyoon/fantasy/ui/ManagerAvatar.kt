@@ -53,6 +53,9 @@ fun resolveAvatarRes(entry: StandingEntry): Int? {
         haystack.contains("عامر") || haystack.contains("جاه النبي") || haystack.contains("amer") ||
             haystack.contains("amir") || haystack.contains("gah") ->
             R.drawable.avatar_amer
+        haystack.contains("مرتضى") || haystack.contains("مرتضي") || haystack.contains("mortada") ||
+            haystack.contains("murtada") ->
+            R.drawable.avatar_mortada
         else -> null
     }
 }
