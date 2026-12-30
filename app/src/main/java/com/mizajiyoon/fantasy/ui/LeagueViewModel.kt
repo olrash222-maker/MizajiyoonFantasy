@@ -278,6 +278,34 @@ class LeagueViewModel(
         }
     }
 
+    fun publishAdminConfig(
+        announcement: String,
+        captainNote: String,
+        whatsappInvite: String,
+        adminPin: String,
+        onResult: (Boolean) -> Unit
+    ) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    config = it.config.copy(
+                        announcement = announcement,
+                        adminCaptainNote = captainNote,
+                        whatsappInvite = whatsappInvite,
+                        adminPin = adminPin
+                    )
+                )
+            }
+            val ok = repository.publishConfigToFirestore(
+                announcement = announcement,
+                captainNote = captainNote,
+                whatsappInvite = whatsappInvite,
+                adminPin = adminPin
+            )
+            onResult(ok)
+        }
+    }
+
     companion object {
         private const val AUTO_REFRESH_INTERVAL_MS = 60_000L
     }

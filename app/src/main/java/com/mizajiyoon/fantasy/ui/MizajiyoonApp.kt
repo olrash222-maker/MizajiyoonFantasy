@@ -436,8 +436,14 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
     if (showAdminDialog) {
         AdminPanelDialog(
             config = state.config,
-            onSavePreview = { ann, note ->
-                viewModel.updateLocalConfig(ann, note)
+            onPublish = { ann, note, wa, pin ->
+                viewModel.publishAdminConfig(ann, note, wa, pin) { ok ->
+                    Toast.makeText(
+                        context,
+                        if (ok) "تم النشر فوراً لجميع أعضاء الدوري! 🔥" else "تم الحفظ محلياً (تأكد من تفعيل Firestore).",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             },
             onDismiss = { showAdminDialog = false }
         )
@@ -537,22 +543,23 @@ private fun AddManagerDialog(onDismiss: () -> Unit) {
 @Composable
 private fun AdminPanelDialog(
     config: LeagueConfig,
-    onSavePreview: (String, String) -> Unit,
+    onPublish: (String, String, String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
     var pinInput by remember { mutableStateOf("") }
     var unlocked by remember { mutableStateOf(false) }
     var pinError by remember { mutableStateOf(false) }
     var announcement by remember { mutableStateOf(config.announcement) }
     var captainNote by remember { mutableStateOf(config.adminCaptainNote) }
+    var whatsappInvite by remember { mutableStateOf(config.whatsappInvite) }
+    var newPin by remember { mutableStateOf(config.adminPin) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
-                text = if (unlocked) "لوحة تحكم الأدمن ⚙️" else "دخول الأدمن 🔒",
+                text = if (unlocked) "لوحة تحكم الأدمن (نشر فوري) ⚙️" else "دخول الأدمن 🔒",
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -597,16 +604,20 @@ private fun AdminPanelDialog(
                         modifier = Modifier.fillMaxWidth(),
                         maxLines = 3
                     )
-                    OutlinedButton(
-                        onClick = {
-                            val url = "https://github.com/olrash222-maker/MizajiyoonFantasy/edit/main/league_config.json"
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("نشر التعديل للجميع عبر GitHub", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    }
+                    OutlinedTextField(
+                        value = whatsappInvite,
+                        onValueChange = { whatsappInvite = it },
+                        label = { Text("رابط قروب الواتساب") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = newPin,
+                        onValueChange = { newPin = it },
+                        label = { Text("رمز الأدمن الجديد (PIN)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         },
@@ -627,13 +638,13 @@ private fun AdminPanelDialog(
             } else {
                 Button(
                     onClick = {
-                        onSavePreview(announcement, captainNote)
-                        Toast.makeText(context, "تم تحديث المعاينة!", Toast.LENGTH_SHORT).show()
+                        val finalPin = newPin.trim().ifEmpty { config.adminPin }
+                        onPublish(announcement, captainNote, whatsappInvite, finalPin)
                         onDismiss()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald)
                 ) {
-                    Text("حفظ ومعاينة")
+                    Text("حفظ ونشر للجميع 🔥")
                 }
             }
         },
