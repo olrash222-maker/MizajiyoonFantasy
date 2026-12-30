@@ -307,26 +307,30 @@ class FplRepository(
         }
     }
 
-    suspend fun loadManagerSquadDetails(entryId: Int, eventId: Int): ManagerSquadDetails {
-        if (memoryAllPlayersMap.isEmpty()) {
-            val bootstrap = api.getBootstrapStatic()
-            val teamMap = bootstrap.teams.associateBy { it.id }
-            memoryAllPlayersMap = bootstrap.elements.associate { p ->
-                p.id to ScoutPlayer(
-                    id = p.id,
-                    name = playerNameAr(p.webName),
-                    teamShort = teamMap[p.team]?.shortName ?: "FPL",
-                    positionType = p.elementType,
-                    positionLabel = p.positionLabel,
-                    price = p.price,
-                    totalPoints = p.totalPoints,
-                    form = p.formValue,
-                    epNext = p.epNextValue,
-                    ppg = p.ppgValue,
-                    selectedBy = p.selectedByPercent
-                )
-            }
+    private suspend fun ensureBootstrapLoaded() {
+        if (memoryTeamShortMap.isNotEmpty() && memoryAllPlayersMap.isNotEmpty()) return
+        val bootstrap = api.getBootstrapStatic()
+        val teamMap = bootstrap.teams.associateBy { it.id }
+        memoryTeamShortMap = bootstrap.teams.associate { it.id to it.shortName }
+        memoryAllPlayersMap = bootstrap.elements.associate { p ->
+            p.id to ScoutPlayer(
+                id = p.id,
+                name = playerNameAr(p.webName),
+                teamShort = teamMap[p.team]?.shortName ?: "FPL",
+                positionType = p.elementType,
+                positionLabel = p.positionLabel,
+                price = p.price,
+                totalPoints = p.totalPoints,
+                form = p.formValue,
+                epNext = p.epNextValue,
+                ppg = p.ppgValue,
+                selectedBy = p.selectedByPercent
+            )
         }
+    }
+
+    suspend fun loadManagerSquadDetails(entryId: Int, eventId: Int): ManagerSquadDetails {
+        ensureBootstrapLoaded()
 
         val picksResp = api.getEntryPicks(entryId = entryId, eventId = eventId)
         val transfersResp = try {
@@ -384,26 +388,7 @@ class FplRepository(
     }
 
     suspend fun loadFixtures(): List<FixtureDisplayItem> {
-        if (memoryTeamShortMap.isEmpty() || memoryAllPlayersMap.isEmpty()) {
-            val bootstrap = api.getBootstrapStatic()
-            val teamMap = bootstrap.teams.associateBy { it.id }
-            memoryTeamShortMap = bootstrap.teams.associate { it.id to it.shortName }
-            memoryAllPlayersMap = bootstrap.elements.associate { p ->
-                p.id to ScoutPlayer(
-                    id = p.id,
-                    name = playerNameAr(p.webName),
-                    teamShort = teamMap[p.team]?.shortName ?: "FPL",
-                    positionType = p.elementType,
-                    positionLabel = p.positionLabel,
-                    price = p.price,
-                    totalPoints = p.totalPoints,
-                    form = p.formValue,
-                    epNext = p.epNextValue,
-                    ppg = p.ppgValue,
-                    selectedBy = p.selectedByPercent
-                )
-            }
-        }
+        ensureBootstrapLoaded()
 
         fun resolveStat(values: List<FixtureStatValue>): List<String> {
             return values.map { sv ->
