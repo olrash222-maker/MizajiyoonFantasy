@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "594766903653",
+    "project_id": "mizajiyoonfantasy",
+    "storage_bucket": "mizajiyoonfantasy.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:594766903653:android:df3bba4752a97768ddc98c",
+        "android_client_info": {
+          "package_name": "com.mizajiyoon.fantasy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAcPq3qxkKDYJrVjodJmkhdf8MQ7OjecO8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
