@@ -528,6 +528,20 @@ private fun AddManagerDialog(onDismiss: () -> Unit) {
     )
 }
 
+private fun hashPinSha256(pin: String): String {
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(pin.toByteArray(Charsets.UTF_8))
+    return "sha256:" + digest.joinToString("") { "%02x".format(it) }
+}
+
+private fun verifyAdminPin(input: String, stored: String): Boolean {
+    return if (stored.startsWith("sha256:")) {
+        hashPinSha256(input) == stored
+    } else {
+        input == stored
+    }
+}
+
 @Composable
 private fun AdminPanelDialog(
     config: LeagueConfig,
@@ -536,59 +550,213 @@ private fun AdminPanelDialog(
 ) {
     var pinInput by remember { mutableStateOf("") }
     var unlocked by remember { mutableStateOf(false) }
-    var pinError by remember { mutableStateOf(false) }
+    var pinError by remember { mutableStateOf<String?>(null) }
+    var failedAttempts by remember { mutableStateOf(0) }
+    var lockoutSeconds by remember { mutableStateOf(0) }
+
     var announcement by remember { mutableStateOf(config.announcement) }
     var captainNote by remember { mutableStateOf(config.adminCaptainNote) }
     var whatsappInvite by remember { mutableStateOf(config.whatsappInvite) }
-    var newPin by remember { mutableStateOf(config.adminPin) }
+    var newPin by remember { mutableStateOf("") }
+    var confirmPin by remember { mutableStateOf("") }
+    var newPinError by remember { mutableStateOf<String?>(null) }
 
-    AlertDialog(
+    androidx.compose.runtime.LaunchedEffect(lockoutSeconds) {
+        if (lockoutSeconds > 0) {
+            kotlinx.coroutines.delay(1000L)
+            lockoutSeconds -= 1
+        }
+    }
+
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = {
-            Text(
-                text = if (unlocked) "لوحة تحكم الأدمن (نشر فوري) ⚙️" else "دخول الأدمن 🔒",
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        },
-        text = {
-            if (!unlocked) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "أدخل رمز الأدمن للمتابعة:",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = false
+        )
+    ) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AdminPanelSettings,
+                                contentDescription = null,
+                                tint = if (unlocked) VibrantEmerald else Color.White
+                            )
+                            Column {
+                                Text(
+                                    text = if (unlocked) "لوحة تحكم الأدمن" else "دخول الأدمن",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 18.sp,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = if (unlocked) "نشر فوري • وضع الإدارة مفعّل" else "محمية برمز PIN ومقاومة للتخمين",
+                                    fontSize = 11.sp,
+                                    color = Color.White.copy(alpha = 0.8f)
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        TextButton(onClick = onDismiss) {
+                            Text("إغلاق", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primary
                     )
+                )
+            }
+        ) { innerPadding ->
+            if (!unlocked) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AdminPanelSettings,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(64.dp)
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = if (lockoutSeconds > 0) {
+                            "تم إيقاف المحاولات مؤقتاً"
+                        } else {
+                            "منطقة مخصصة للأدمن فقط"
+                        },
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = if (lockoutSeconds > 0) {
+                            "انتظر $lockoutSeconds ثانية قبل المحاولة مرة أخرى."
+                        } else {
+                            "أدخل رمز الأدمن للمتابعة (المحاولات المتبقية: ${3 - failedAttempts})"
+                        },
+                        fontSize = 13.sp,
+                        color = if (lockoutSeconds > 0) ElectricCoral else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(20.dp))
                     OutlinedTextField(
                         value = pinInput,
                         onValueChange = {
                             pinInput = it
-                            pinError = false
+                            pinError = null
                         },
+                        enabled = lockoutSeconds == 0,
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         label = { Text("رمز PIN") },
-                        isError = pinError,
+                        isError = pinError != null,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (pinError) {
-                        Text("الرمز غير صحيح", color = ElectricCoral, fontSize = 12.sp)
+                    pinError?.let {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(it, color = ElectricCoral, fontSize = 12.sp)
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(
+                        enabled = lockoutSeconds == 0,
+                        onClick = {
+                            if (verifyAdminPin(pinInput, config.adminPin)) {
+                                unlocked = true
+                                failedAttempts = 0
+                                pinError = null
+                            } else {
+                                failedAttempts += 1
+                                if (failedAttempts >= 3) {
+                                    lockoutSeconds = 30
+                                    failedAttempts = 0
+                                    pinError = "تم قفل الدخول مؤقتاً لمدة 30 ثانية."
+                                } else {
+                                    pinError = "الرمز غير صحيح"
+                                }
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            text = if (lockoutSeconds > 0) "انتظر $lockoutSeconds ث" else "دخول لوحة الأدمن",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
                     }
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // معاينة حية للإعلان وتوصية الكابتن
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                        ),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "معاينة حية للواجهة:",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = announcement.ifBlank { "لا يوجد إعلان حالياً" },
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            if (captainNote.isNotBlank()) {
+                                Text(
+                                    text = "توصية الكابتن: $captainNote",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                )
+                            }
+                        }
+                    }
+
                     OutlinedTextField(
                         value = announcement,
-                        onValueChange = { announcement = it },
-                        label = { Text("رسالة / إعلان الجولة") },
+                        onValueChange = { if (it.length <= 160) announcement = it },
+                        label = { Text("رسالة / إعلان الجولة (${announcement.length}/160)") },
                         modifier = Modifier.fillMaxWidth(),
                         maxLines = 3
                     )
                     OutlinedTextField(
                         value = captainNote,
-                        onValueChange = { captainNote = it },
-                        label = { Text("توصية الكابتن / المخضرمين") },
+                        onValueChange = { if (it.length <= 200) captainNote = it },
+                        label = { Text("توصية الكابتن / المخضرمين (${captainNote.length}/200)") },
                         modifier = Modifier.fillMaxWidth(),
                         maxLines = 3
                     )
@@ -599,49 +767,114 @@ private fun AdminPanelDialog(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+
+                    Text(
+                        text = "تغيير رمز PIN (اختياري):",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     OutlinedTextField(
                         value = newPin,
-                        onValueChange = { newPin = it },
-                        label = { Text("رمز الأدمن الجديد (PIN)") },
+                        onValueChange = {
+                            newPin = it
+                            newPinError = null
+                        },
+                        label = { Text("الرمز الجديد (4 خانات على الأقل)") },
                         singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = newPinError != null,
                         modifier = Modifier.fillMaxWidth()
                     )
-                }
-            }
-        },
-        confirmButton = {
-            if (!unlocked) {
-                Button(
-                    onClick = {
-                        if (pinInput == config.adminPin) {
-                            unlocked = true
-                        } else {
-                            pinError = true
+                    if (newPin.isNotBlank()) {
+                        OutlinedTextField(
+                            value = confirmPin,
+                            onValueChange = {
+                                confirmPin = it
+                                newPinError = null
+                            },
+                            label = { Text("تأكيد الرمز الجديد") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            isError = newPinError != null,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    newPinError?.let {
+                        Text(it, color = ElectricCoral, fontSize = 12.sp)
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        TextButton(
+                            onClick = {
+                                announcement = ""
+                                captainNote = ""
+                            }
+                        ) {
+                            Text("مسح النصوص", color = ElectricCoral, fontSize = 13.sp)
                         }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald)
-                ) {
-                    Text("دخول")
+                        TextButton(
+                            onClick = {
+                                announcement = config.announcement
+                                captainNote = config.adminCaptainNote
+                                whatsappInvite = config.whatsappInvite
+                                newPin = ""
+                                confirmPin = ""
+                                newPinError = null
+                            }
+                        ) {
+                            Text("استرجاع المحفوظ", fontSize = 13.sp)
+                        }
+                    }
+
+                    Text(
+                        text = "🔐 يتم تشفير الرمز الجديد تلقائياً بـ SHA-256 عند الحفظ.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(
+                        onClick = {
+                            val trimmedPin = newPin.trim()
+                            if (trimmedPin.isNotEmpty()) {
+                                if (trimmedPin.length < 4) {
+                                    newPinError = "يجب أن يكون الرمز 4 خانات على الأقل"
+                                    return@Button
+                                }
+                                if (trimmedPin != confirmPin.trim()) {
+                                    newPinError = "تأكيد الرمز غير مطابق"
+                                    return@Button
+                                }
+                            }
+                            val finalPin = if (trimmedPin.isNotEmpty()) {
+                                hashPinSha256(trimmedPin)
+                            } else {
+                                config.adminPin
+                            }
+                            onPublish(
+                                announcement.trim(),
+                                captainNote.trim(),
+                                whatsappInvite.trim(),
+                                finalPin
+                            )
+                            onDismiss()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text("حفظ ونشر للجميع 🔥", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
                 }
-            } else {
-                Button(
-                    onClick = {
-                        val finalPin = newPin.trim().ifEmpty { config.adminPin }
-                        onPublish(announcement, captainNote, whatsappInvite, finalPin)
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald)
-                ) {
-                    Text("حفظ ونشر للجميع 🔥")
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("إغلاق", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-    )
+    }
 }
 
 @Composable
