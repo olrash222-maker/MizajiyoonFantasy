@@ -61,16 +61,25 @@ class LeagueViewModel(
     )
     val uiState: StateFlow<LeagueUiState> = _uiState.asStateFlow()
 
+    @Volatile
+    private var isAutoRefreshEnabled = true
+
     init {
         refresh()
         startAutoRefresh()
+    }
+
+    fun setAutoRefreshEnabled(enabled: Boolean) {
+        isAutoRefreshEnabled = enabled
     }
 
     private fun startAutoRefresh() {
         viewModelScope.launch {
             while (isActive) {
                 delay(AUTO_REFRESH_INTERVAL_MS)
-                refresh()
+                if (isAutoRefreshEnabled) {
+                    refresh()
+                }
             }
         }
     }
@@ -87,7 +96,7 @@ class LeagueViewModel(
         }
     }
 
-    fun refresh() {
+    fun refresh(forceRefreshBootstrap: Boolean = false) {
         viewModelScope.launch {
             val hasData = _uiState.value.standings.isNotEmpty()
             _uiState.update {
@@ -98,7 +107,7 @@ class LeagueViewModel(
                 )
             }
             try {
-                val data = repository.loadDashboard()
+                val data = repository.loadDashboard(forceRefreshBootstrap = forceRefreshBootstrap)
                 _uiState.update { current ->
                     val first = current.firstManager?.let { prev ->
                         data.standings.find { it.entry == prev.entry }

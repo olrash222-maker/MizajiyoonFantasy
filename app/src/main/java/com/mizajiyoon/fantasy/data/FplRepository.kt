@@ -42,6 +42,10 @@ class FplRepository(
     private var memoryAllPlayersMap: Map<Int, ScoutPlayer> = emptyMap()
     @Volatile
     private var memoryTeamShortMap: Map<Int, String> = emptyMap()
+    @Volatile
+    private var memoryBootstrapCache: BootstrapStaticResponse? = null
+    @Volatile
+    private var memoryBootstrapLoadedAt: Long = 0L
 
     fun isDarkModeSaved(): Boolean = prefs?.getBoolean(KEY_DARK_MODE, false) ?: false
 
@@ -49,7 +53,7 @@ class FplRepository(
         prefs?.edit()?.putBoolean(KEY_DARK_MODE, enabled)?.apply()
     }
 
-    suspend fun loadDashboard(): LeagueDashboardData {
+    suspend fun loadDashboard(forceRefreshBootstrap: Boolean = false): LeagueDashboardData {
         val allStandings = mutableListOf<StandingEntry>()
         var page = 1
         var leagueName = "دوري فانتازي المزاجيين"
@@ -62,7 +66,16 @@ class FplRepository(
             page++
         }
 
-        val bootstrap = api.getBootstrapStatic()
+        val now = System.currentTimeMillis()
+        val cachedBootstrap = memoryBootstrapCache
+        val bootstrap = if (!forceRefreshBootstrap && cachedBootstrap != null && (now - memoryBootstrapLoadedAt) < BOOTSTRAP_CACHE_TTL_MS) {
+            cachedBootstrap
+        } else {
+            api.getBootstrapStatic().also {
+                memoryBootstrapCache = it
+                memoryBootstrapLoadedAt = now
+            }
+        }
         val currentEvent = bootstrap.events.firstOrNull { it.isCurrent }
         val nextEvent = bootstrap.events.firstOrNull { it.isNext }
 
@@ -132,9 +145,9 @@ class FplRepository(
         }
     }
 
-    private fun buildSmartLineup(
+    internal fun buildSmartLineup(
         players: List<ScoutPlayer>,
-        maxBudget: Double = 100.0,
+        maxBudget: Double = 83.5,
         maxPerTeam: Int = 3
     ): SmartLineup {
         val byPosition = mapOf(
@@ -433,9 +446,10 @@ class FplRepository(
         private const val KEY_DASHBOARD_CACHE = "dashboard_json"
         private const val KEY_HISTORY_PREFIX = "history_"
         private const val KEY_DARK_MODE = "dark_mode_enabled"
+        private const val BOOTSTRAP_CACHE_TTL_MS = 15 * 60_000L
     }
 
-    private fun computeAwards(standings: List<StandingEntry>): List<LeagueAward> {
+    internal fun computeAwards(standings: List<StandingEntry>): List<LeagueAward> {
         if (standings.isEmpty()) return emptyList()
         val awards = mutableListOf<LeagueAward>()
 
