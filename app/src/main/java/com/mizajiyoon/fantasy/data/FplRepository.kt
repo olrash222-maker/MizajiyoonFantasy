@@ -1,9 +1,11 @@
 package com.mizajiyoon.fantasy.data
 
 import android.content.Context
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.gson.Gson
 import com.mizajiyoon.fantasy.BuildConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -215,6 +217,28 @@ class FplRepository(
 
     private suspend fun fetchRemoteConfig(): LeagueConfig = withContext(Dispatchers.IO) {
         try {
+            val doc = FirebaseFirestore.getInstance()
+                .collection("config")
+                .document("league")
+                .get()
+                .await()
+            if (doc.exists()) {
+                val ann = doc.getString("announcement")
+                val note = doc.getString("adminCaptainNote")
+                val pin = doc.getString("adminPin")
+                val wa = doc.getString("whatsappInvite")
+                return@withContext LeagueConfig(
+                    announcement = ann ?: LeagueConfig().announcement,
+                    adminCaptainNote = note ?: LeagueConfig().adminCaptainNote,
+                    adminPin = pin ?: LeagueConfig().adminPin,
+                    whatsappInvite = wa ?: ""
+                )
+            }
+        } catch (_: Exception) {
+            // fallback to GitHub JSON if Firestore is not ready
+        }
+
+        try {
             val url = "https://raw.githubusercontent.com/olrash222-maker/MizajiyoonFantasy/main/league_config.json"
             val req = Request.Builder().url(url).build()
             configClient.newCall(req).execute().use { resp ->
@@ -229,6 +253,31 @@ class FplRepository(
             // fallback gracefully to default config
         }
         LeagueConfig()
+    }
+
+    suspend fun publishConfigToFirestore(
+        announcement: String,
+        captainNote: String,
+        whatsappInvite: String,
+        adminPin: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val payload = hashMapOf(
+                "announcement" to announcement,
+                "adminCaptainNote" to captainNote,
+                "whatsappInvite" to whatsappInvite,
+                "adminPin" to adminPin,
+                "updatedAt" to System.currentTimeMillis()
+            )
+            FirebaseFirestore.getInstance()
+                .collection("config")
+                .document("league")
+                .set(payload)
+                .await()
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     suspend fun loadEntryHistory(entryId: Int): EntryHistoryResponse {
