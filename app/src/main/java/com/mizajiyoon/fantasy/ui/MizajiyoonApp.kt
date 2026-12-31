@@ -304,17 +304,30 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
             }
         },
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.Transparent)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
-                val navColors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                NavigationBar(
+                    containerColor = if (state.isDarkMode) Color(0xFF081214) else MaterialTheme.colorScheme.surface,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(24.dp))
+                        .border(
+                            width = 1.dp,
+                            color = if (state.isDarkMode) AppColors.EmeraldPositive.copy(alpha = 0.24f) else MaterialTheme.colorScheme.outlineVariant,
+                            shape = RoundedCornerShape(24.dp)
+                        )
+                ) {
+                    val navColors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 NavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
@@ -350,6 +363,7 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                     label = { Text("تحديات", fontSize = 11.sp, maxLines = 1, softWrap = false) },
                     colors = navColors
                 )
+                }
             }
         }
     ) { padding ->
@@ -1126,12 +1140,13 @@ private fun PodiumCard(topThree: List<StandingEntry>) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(22.dp)
-                                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                                    .background(Color.White.copy(alpha = 0.14f)),
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
+                                    .background(Color.White.copy(alpha = 0.14f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("2", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, style = tabularTextStyle())
+                                Text("2", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, style = tabularTextStyle())
                             }
                         }
                     }
@@ -1150,12 +1165,13 @@ private fun PodiumCard(topThree: List<StandingEntry>) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(34.dp)
-                                    .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
-                                    .background(AppColors.GoldAchievement.copy(alpha = 0.28f)),
+                                    .height(50.dp)
+                                    .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                                    .background(AppColors.GoldAchievement.copy(alpha = 0.28f))
+                                    .border(1.dp, AppColors.GoldAchievement.copy(alpha = 0.55f), RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("1", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = AppColors.GoldAchievement, style = tabularTextStyle())
+                                Text("1", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AppColors.GoldAchievement, style = tabularTextStyle())
                             }
                         }
                     }
@@ -1174,12 +1190,13 @@ private fun PodiumCard(topThree: List<StandingEntry>) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(16.dp)
-                                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                                    .background(Color.White.copy(alpha = 0.10f)),
+                                    .height(26.dp)
+                                    .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
+                                    .background(Color(0xFFFF7043).copy(alpha = 0.20f))
+                                    .border(1.dp, Color(0xFFFF7043).copy(alpha = 0.35f), RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("3", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White.copy(alpha = 0.9f), style = tabularTextStyle())
+                                Text("3", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color.White.copy(alpha = 0.95f), style = tabularTextStyle())
                             }
                         }
                     }
@@ -1201,8 +1218,26 @@ private fun PodiumSpot(
         modifier = modifier.padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = medal, fontSize = if (entry.rank == 1) 24.sp else 18.sp)
-        Spacer(modifier = Modifier.height(2.dp))
+        if (entry.rank == 1) {
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF2B1E00))
+                    .border(1.5.dp, AppColors.GoldAchievement, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.EmojiEvents,
+                    contentDescription = null,
+                    tint = AppColors.GoldAchievement,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        } else if (medal.isNotEmpty()) {
+            Text(text = medal, fontSize = 18.sp)
+        }
+        Spacer(modifier = Modifier.height(4.dp))
         ManagerAvatar(
             entry = entry,
             size = avatarSize,
@@ -2557,15 +2592,46 @@ private fun CompareTab(
 private fun CompareBarRow(label: String, left: Int, right: Int) {
     val total = (left + right).coerceAtLeast(1).toFloat()
     val leftRatio = (left / total).coerceIn(0.1f, 0.9f)
+    val leftColor = if (left >= right) VibrantEmerald else ElectricCoral
+    val rightColor = if (right > left) SunnyGold else AppColors.NeutralSlate
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("$left", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = VibrantEmerald)
-            Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("$right", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = RoyalPurple)
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(leftColor.copy(alpha = 0.18f))
+                    .border(1.dp, leftColor.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 10.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = "$left",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    color = leftColor,
+                    style = tabularTextStyle()
+                )
+            }
+            Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(rightColor.copy(alpha = 0.18f))
+                    .border(1.dp, rightColor.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 10.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = "$right",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    color = rightColor,
+                    style = tabularTextStyle()
+                )
+            }
         }
         Row(
             modifier = Modifier
@@ -2577,13 +2643,13 @@ private fun CompareBarRow(label: String, left: Int, right: Int) {
                 modifier = Modifier
                     .weight(leftRatio)
                     .fillMaxHeight()
-                    .background(VibrantEmerald)
+                    .background(leftColor)
             )
             Box(
                 modifier = Modifier
                     .weight(1f - leftRatio)
                     .fillMaxHeight()
-                    .background(RoyalPurple)
+                    .background(rightColor)
             )
         }
     }

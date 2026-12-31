@@ -424,3 +424,90 @@ fun PlayerPitchCard(
     }
 }
 
+/**
+ * Reusable 3-segment Canvas Donut Gauge (Emerald / Gold / Coral) with zero external dependencies.
+ */
+@Composable
+fun DonutGauge(
+    positiveCount: Int,
+    mediumCount: Int,
+    lowCount: Int,
+    centerTitle: String,
+    centerSubtitle: String,
+    size: Dp = 88.dp,
+    strokeWidth: Dp = 10.dp,
+    modifier: Modifier = Modifier
+) {
+    val total = (positiveCount + mediumCount + lowCount).coerceAtLeast(1).toFloat()
+    val positiveSweep = (positiveCount / total) * 360f
+    val mediumSweep = (mediumCount / total) * 360f
+    val lowSweep = (lowCount / total) * 360f
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+
+    Box(
+        modifier = modifier.size(size),
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.foundation.Canvas(modifier = Modifier.size(size)) {
+            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = strokeWidth.toPx(),
+                cap = androidx.compose.ui.graphics.StrokeCap.Butt
+            )
+            drawArc(
+                color = trackColor,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = stroke
+            )
+            var start = -90f
+            if (positiveSweep > 0f) {
+                drawArc(
+                    color = AppColors.EmeraldPositive,
+                    startAngle = start,
+                    sweepAngle = positiveSweep,
+                    useCenter = false,
+                    style = stroke
+                )
+                start += positiveSweep
+            }
+            if (mediumSweep > 0f) {
+                drawArc(
+                    color = AppColors.GoldAchievement,
+                    startAngle = start,
+                    sweepAngle = mediumSweep,
+                    useCenter = false,
+                    style = stroke
+                )
+                start += mediumSweep
+            }
+            if (lowSweep > 0f) {
+                drawArc(
+                    color = AppColors.CoralError,
+                    startAngle = start,
+                    sweepAngle = lowSweep,
+                    useCenter = false,
+                    style = stroke
+                )
+            }
+        }
+        androidx.compose.foundation.layout.Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = centerTitle,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 15.sp,
+                style = tabularTextStyle(),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = centerSubtitle,
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+
