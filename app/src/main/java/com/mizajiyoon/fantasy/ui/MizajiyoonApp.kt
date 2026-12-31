@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.CompareArrows
@@ -156,10 +157,14 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
     var showAboutDialog by remember { mutableStateOf(false) }
     var adminTapCount by remember { mutableIntStateOf(0) }
     var showSplash by remember { mutableStateOf(true) }
+    var availableUpdate by remember { mutableStateOf<com.mizajiyoon.fantasy.data.AppUpdateInfo?>(null) }
 
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(1350L)
         showSplash = false
+    }
+    LaunchedEffect(Unit) {
+        availableUpdate = com.mizajiyoon.fantasy.data.UpdateChecker.checkForUpdate()
     }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
@@ -361,6 +366,37 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                     )
                 }
             }
+            availableUpdate?.let { update ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(AppColors.EmeraldPositive.copy(alpha = 0.16f))
+                        .clickable {
+                            try {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl))
+                                context.startActivity(intent)
+                            } catch (_: Exception) {
+                            }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "يتوفر تحديث جديد (v${update.latestVersion}) — اضغط للتنزيل",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AppColors.EmeraldPositive,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = { availableUpdate = null },
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                    ) {
+                        Text("لاحقاً", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
             Box(modifier = Modifier.fillMaxSize()) {
                 when {
                     state.isLoading -> {
@@ -472,7 +508,7 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                 viewModel.publishAdminConfig(ann, note, wa, pin) { ok ->
                     Toast.makeText(
                         context,
-                        if (ok) "تم النشر فوراً لجميع أعضاء الدوري! 🔥" else "تم الحفظ محلياً (تأكد من تفعيل Firestore).",
+                        if (ok) "تم النشر فوراً لجميع أعضاء الدوري! " else "تم الحفظ محلياً (تأكد من تفعيل Firestore).",
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -504,7 +540,7 @@ private fun AddManagerDialog(onDismiss: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
-                text = "إضافة مدرب جديد للدوري 🎉",
+                text = "إضافة مدرب جديد للدوري ",
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -900,7 +936,7 @@ private fun AdminPanelDialog(
                             .height(52.dp),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text("حفظ ونشر للجميع 🔥", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("حفظ ونشر للجميع ", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
                 }
             }
@@ -932,7 +968,12 @@ private fun StandingsTab(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("📢", fontSize = 18.sp)
+                        Icon(
+                            imageVector = Icons.Filled.Campaign,
+                            contentDescription = null,
+                            tint = SunnyGold,
+                            modifier = Modifier.size(20.dp)
+                        )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = announcement,
@@ -977,50 +1018,106 @@ private fun PodiumCard(topThree: List<StandingEntry>) {
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(VibrantEmerald, DeepTeal)
+                        colors = listOf(AppColors.PodiumDarkTop, AppColors.PodiumDarkBottom)
                     )
                 )
                 .padding(horizontal = 12.dp, vertical = 18.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "🏆 منصة تتويج المزاجيين",
-                    color = SunnyGold,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.EmojiEvents,
+                        contentDescription = null,
+                        tint = AppColors.GoldAchievement,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "منصة تتويج المزاجيين",
+                        color = AppColors.GoldAchievement,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp
+                    )
+                }
                 Spacer(modifier = Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     if (second != null) {
-                        PodiumSpot(
-                            entry = second,
-                            medal = "🥈",
-                            ringColor = Color(0xFFE0E6E8),
-                            avatarSize = 54.dp,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            PodiumSpot(
+                                entry = second,
+                                medal = "",
+                                ringColor = Color(0xFFE0E6E8),
+                                avatarSize = 54.dp
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(22.dp)
+                                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                                    .background(Color.White.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("2", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, style = tabularTextStyle())
+                            }
+                        }
                     }
                     if (first != null) {
-                        PodiumSpot(
-                            entry = first,
-                            medal = "👑",
-                            ringColor = SunnyGold,
-                            avatarSize = 72.dp,
-                            modifier = Modifier.weight(1.2f)
-                        )
+                        Column(
+                            modifier = Modifier.weight(1.2f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            PodiumSpot(
+                                entry = first,
+                                medal = "",
+                                ringColor = AppColors.GoldAchievement,
+                                avatarSize = 72.dp
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
+                                    .background(AppColors.GoldAchievement.copy(alpha = 0.28f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("1", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = AppColors.GoldAchievement, style = tabularTextStyle())
+                            }
+                        }
                     }
                     if (third != null) {
-                        PodiumSpot(
-                            entry = third,
-                            medal = "🥉",
-                            ringColor = Color(0xFFFFA07A),
-                            avatarSize = 50.dp,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            PodiumSpot(
+                                entry = third,
+                                medal = "",
+                                ringColor = Color(0xFFFFA07A),
+                                avatarSize = 50.dp
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(16.dp)
+                                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                                    .background(Color.White.copy(alpha = 0.10f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("3", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White.copy(alpha = 0.9f), style = tabularTextStyle())
+                            }
+                        }
                     }
                 }
             }
@@ -1197,7 +1294,7 @@ private fun StandingRow(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (gap == 0) "المتصدر ⭐" else "فارق $gap ن",
+                    text = if (gap == 0) "المتصدر " else "فارق $gap ن",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (gap == 0) SunnyGold else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1234,7 +1331,7 @@ private fun GameweekTab(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = current?.name ?: "الجولة الحالية",
+                        text = current?.let { "الجولة ${formatEnNumber(it.id)}" } ?: "الجولة الحالية",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -1243,9 +1340,9 @@ private fun GameweekTab(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        StatBadge("معدل الدوري", "$average", SkyBlue)
-                        StatBadge("أعلى نقاط", "$topScore", VibrantEmerald)
-                        StatBadge("أقل نقاط", "$lowScore", ElectricCoral)
+                        StatBadge("معدل الدوري", formatEnNumber(average), SkyBlue)
+                        StatBadge("أعلى نقاط", formatEnNumber(topScore), AppColors.EmeraldPositive)
+                        StatBadge("أقل نقاط", formatEnNumber(lowScore), AppColors.CoralError)
                     }
                 }
             }
@@ -1263,16 +1360,16 @@ private fun GameweekTab(
                             .fillMaxWidth()
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(RoyalPurple, SkyBlue)
+                                    colors = listOf(AppColors.PurpleLeader, SkyBlue)
                                 )
                             )
                             .padding(20.dp)
                     ) {
                         Column {
                             Text(
-                                text = "⏳ الديدلاين القادم (${event.name})",
+                                text = "الديدلاين القادم (الجولة ${formatEnNumber(event.id)})",
                                 fontWeight = FontWeight.Bold,
-                                color = SunnyGold,
+                                color = AppColors.GoldAchievement,
                                 fontSize = 15.sp
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -1288,22 +1385,67 @@ private fun GameweekTab(
                                 color = Color.White.copy(alpha = 0.85f),
                                 fontSize = 12.sp
                             )
-                            val countdownText = remember(event.deadlineTime) {
-                                formatDeadlineCountdown(event.deadlineTime)
+                            val deadlineMs = remember(event.deadlineTime) {
+                                parseIsoDeadlineMillis(event.deadlineTime)
                             }
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color.Black.copy(alpha = 0.24f))
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    text = countdownText,
-                                    color = SunnyGold,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 13.sp
-                                )
+                            val diffMs = (deadlineMs ?: 0L) - System.currentTimeMillis()
+                            Spacer(modifier = Modifier.height(12.dp))
+                            if (deadlineMs == null || diffMs <= 0L) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Color.White.copy(alpha = 0.18f))
+                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = if (deadlineMs == null) "جاري حساب الوقت..." else "الديدلاين مغلق — الجولة جارية الآن",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            } else {
+                                val totalMinutes = diffMs / 60_000L
+                                val days = (totalMinutes / (24 * 60)).toInt()
+                                val hours = ((totalMinutes % (24 * 60)) / 60).toInt()
+                                val minutes = (totalMinutes % 60).toInt()
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    listOf(
+                                        days to "يوم",
+                                        hours to "ساعة",
+                                        minutes to "دقيقة"
+                                    ).forEach { (num, label) ->
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(Color.White.copy(alpha = 0.18f))
+                                                .border(
+                                                    BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+                                                    RoundedCornerShape(12.dp)
+                                                )
+                                                .padding(vertical = 8.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally
+                                        ) {
+                                            Text(
+                                                text = formatEnNumber(num),
+                                                color = Color.White,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = 18.sp,
+                                                style = tabularTextStyle()
+                                            )
+                                            Text(
+                                                text = label,
+                                                color = Color.White.copy(alpha = 0.88f),
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1314,7 +1456,7 @@ private fun GameweekTab(
         item {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "المباريات والروزنامة الكاملة 📅⚽",
+                text = "المباريات والروزنامة الكاملة ",
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onBackground
@@ -1400,7 +1542,7 @@ private fun ScoutTab(
             FilterChip(
                 selected = mode == 0,
                 onClick = { mode = 0 },
-                label = { Text("التشكيلة الذكية ⚽", fontWeight = FontWeight.Bold) },
+                label = { Text("التشكيلة الذكية ", fontWeight = FontWeight.Bold) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = VibrantEmerald,
                     selectedLabelColor = Color.White
@@ -1410,7 +1552,7 @@ private fun ScoutTab(
             FilterChip(
                 selected = mode == 1,
                 onClick = { mode = 1 },
-                label = { Text("أفضل اللاعبين 🔥", fontWeight = FontWeight.Bold) },
+                label = { Text("أفضل اللاعبين ", fontWeight = FontWeight.Bold) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = DeepTeal,
                     selectedLabelColor = Color.White
@@ -1465,12 +1607,12 @@ private fun ScoutTab(
                 FilterChip(
                     selected = sortBy == 0,
                     onClick = { sortBy = 0 },
-                    label = { Text("الفورمة 🔥", fontSize = 12.sp) }
+                    label = { Text("الفورمة ", fontSize = 12.sp) }
                 )
                 FilterChip(
                     selected = sortBy == 1,
                     onClick = { sortBy = 1 },
-                    label = { Text("إجمالي النقاط ⭐", fontSize = 12.sp) }
+                    label = { Text("إجمالي النقاط ", fontSize = 12.sp) }
                 )
             }
 
@@ -1503,7 +1645,7 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Top 3 summary pills: £XX.Xm / £100.0m | البنك £X.Xm | ★ التقييم X.X/10
+        // Top 3 summary pills: £XX.Xm / £100.0m | البنك £X.Xm |  التقييم X.X/10
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1553,7 +1695,7 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "★ ${String.format(Locale.US, "%.1f", avgRating)}/10",
+                        text = " ${String.format(Locale.US, "%.1f", avgRating)}/10",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = SunnyGold,
@@ -1571,7 +1713,7 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "💡 $captainNote",
+                        text = " $captainNote",
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1582,6 +1724,14 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
         }
 
         item {
+            Text(
+                text = "التشكيلة الأساسية (3-4-3) • اضغط على أي لاعب لتقييمه",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+            Spacer(modifier = Modifier.height(4.dp))
             Card(
                 shape = RoundedCornerShape(22.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
@@ -1644,13 +1794,6 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
-                            text = "التشكيلة الأساسية (3-4-3) • اضغط على أي لاعب لتقييمه",
-                            color = SunnyGold,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
-                        )
-
                         lineup.gk?.let {
                             PitchRow(listOf(it), lineup.captain?.id, lineup.viceCaptain?.id) { p -> selectedSmartPlayer = p }
                         }
@@ -1675,7 +1818,7 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "الدكة (4 لاعبين) 🪑",
+                            text = "الدكة (4 لاعبين) ",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurface
@@ -1845,7 +1988,7 @@ private fun PitchRow(
                             .padding(horizontal = 5.dp, vertical = 1.dp)
                     ) {
                         Text(
-                            text = "★ ${String.format(Locale.US, "%.1f", player.smartRating)}",
+                            text = " ${String.format(Locale.US, "%.1f", player.smartRating)}",
                             color = Color.Black,
                             fontSize = 8.sp,
                             fontWeight = FontWeight.ExtraBold
@@ -1935,7 +2078,7 @@ private fun SmartPlayerDetailsSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "★ ${String.format(Locale.US, "%.1f", player.smartRating)} / 10",
+                        text = " ${String.format(Locale.US, "%.1f", player.smartRating)} / 10",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 15.sp,
                         color = SunnyGold
@@ -2081,7 +2224,7 @@ private fun ScoutPlayerRow(player: ScoutPlayer) {
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "🔥 نار",
+                                    text = " نار",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ElectricCoral
@@ -2295,9 +2438,9 @@ private fun CompareTab(
 
                         val diff = first.total - second.total
                         val summary = when {
-                            diff > 0 -> "${first.entryName} متفوق إجمالاً بفارق $diff نقطة 🏆"
-                            diff < 0 -> "${second.entryName} متفوق إجمالاً بفارق ${-diff} نقطة 🏆"
-                            else -> "تعادل تام في الإجمالي! 🤝"
+                            diff > 0 -> "${first.entryName} متفوق إجمالاً بفارق $diff نقطة "
+                            diff < 0 -> "${second.entryName} متفوق إجمالاً بفارق ${-diff} نقطة "
+                            else -> "تعادل تام في الإجمالي! "
                         }
                         val gwDiff = first.eventTotal - second.eventTotal
                         val gwSummary = when {
@@ -2337,12 +2480,12 @@ private fun CompareTab(
                         Button(
                             onClick = {
                                 val shareText = buildString {
-                                    appendLine("⚔️ مقارنة فانتازي المزاجيين 1v1")
+                                    appendLine(" مقارنة فانتازي المزاجيين 1v1")
                                     appendLine("${first.entryName} (#${first.rank}) VS ${second.entryName} (#${second.rank})")
                                     appendLine("• الإجمالي: ${first.total} - ${second.total}")
                                     appendLine("• الجولة: ${first.eventTotal} - ${second.eventTotal}")
-                                    appendLine("🏆 $summary")
-                                    appendLine("🔥 $gwSummary")
+                                    appendLine(" $summary")
+                                    appendLine(" $gwSummary")
                                 }
                                 val sendIntent = Intent().apply {
                                     action = Intent.ACTION_SEND
@@ -2355,7 +2498,7 @@ private fun CompareTab(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("مشاركة المقارنة للواتساب 📤", fontWeight = FontWeight.Bold)
+                            Text("مشاركة المقارنة للواتساب ", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -2617,7 +2760,7 @@ private fun AboutAppDialog(onDismiss: () -> Unit) {
                 )
                 Column {
                     Text(
-                        text = "فانتازي المزاجيين ⚽",
+                        text = "فانتازي المزاجيين ",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp,
                         color = MaterialTheme.colorScheme.onSurface
@@ -2732,7 +2875,7 @@ private fun formatDeadlineCountdown(iso: String): String {
     val deadlineMs = parseIsoDeadlineMillis(iso) ?: return "جاري حساب الوقت..."
     val diffMs = deadlineMs - System.currentTimeMillis()
     if (diffMs <= 0L) {
-        return "🔒 الديدلاين قفل — الجولة جارية الآن"
+        return " الديدلاين قفل — الجولة جارية الآن"
     }
     val totalMinutes = diffMs / 60_000L
     val days = totalMinutes / (24 * 60)
@@ -2748,10 +2891,10 @@ private fun MizajiyoonSplashOverlay(
 ) {
     val taglines = remember {
         listOf(
-            "جهّز كابتنك.. الجولة مولعة! 🔥",
-            "التحميل جاري.. لا تتنكب في الديدلاين 😅",
-            "دوري المزاجيين.. حيث يصنع الكابتن الفارق ⚽",
-            "الترتيب يتحدث.. شوف موقعك الآن 🏆"
+            "جهّز كابتنك.. الجولة مولعة! ",
+            "التحميل جاري.. لا تتنكب في الديدلاين ",
+            "دوري المزاجيين.. حيث يصنع الكابتن الفارق ",
+            "الترتيب يتحدث.. شوف موقعك الآن "
         )
     }
     val tagline = remember { taglines.random() }
@@ -2858,7 +3001,7 @@ private fun MizajiyoonSplashOverlay(
                             .padding(horizontal = 14.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "🔴 جولة مباشرة الآن",
+                            text = " جولة مباشرة الآن",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White

@@ -546,7 +546,7 @@ class FplRepository(
                 LeagueAward(
                     title = "ملك الجولة",
                     subtitle = "أعلى نقاط في هذه الجولة",
-                    emoji = "👑",
+                    emoji = "",
                     entry = top,
                     highlightValue = "${top.eventTotal} نقطة"
                 )
@@ -558,7 +558,7 @@ class FplRepository(
                 LeagueAward(
                     title = "المنحوس",
                     subtitle = "أقل نقاط في الجولة (معوّض خير)",
-                    emoji = "🫠",
+                    emoji = "",
                     entry = lowest,
                     highlightValue = "${lowest.eventTotal} نقطة"
                 )
@@ -570,7 +570,7 @@ class FplRepository(
                 LeagueAward(
                     title = "الصاروخ الصاعد",
                     subtitle = "أكبر قفزة في الترتيب",
-                    emoji = "🚀",
+                    emoji = "",
                     entry = riser,
                     highlightValue = "+${riser.rankDelta} مركز"
                 )
@@ -582,7 +582,7 @@ class FplRepository(
                 LeagueAward(
                     title = "السقوط الحر",
                     subtitle = "أكبر تراجع عن الجولة الماضية",
-                    emoji = "🪂",
+                    emoji = "",
                     entry = dropper,
                     highlightValue = "${dropper.rankDelta} مركز"
                 )
@@ -594,7 +594,7 @@ class FplRepository(
                 LeagueAward(
                     title = "زعيم المزاجيين",
                     subtitle = "متصدر الترتيب العام حالياً",
-                    emoji = "🏆",
+                    emoji = "",
                     entry = leader,
                     highlightValue = "${leader.total} نقطة"
                 )

@@ -120,7 +120,7 @@ data class SmartLineup(
 )
 
 data class LeagueConfig(
-    val announcement: String = "يا جماعة الديدلاين قرب.. لا تنسوا تضبطوا الكابتن! 🔥⚽",
+    val announcement: String = "يا جماعة الديدلاين قرب.. لا تنسوا تضبطوا الكابتن! ",
     val adminCaptainNote: String = "تابعوا تبويب التشكيلة الذكية لاختيار أفضل كابتن لهذه الجولة.",
     val adminPin: String = "1020",
     val whatsappInvite: String = ""

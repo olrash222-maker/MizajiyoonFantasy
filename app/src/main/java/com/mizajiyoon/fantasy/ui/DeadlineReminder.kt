@@ -21,7 +21,7 @@ import java.util.TimeZone
 private const val CHANNEL_ID = "deadline_reminders"
 private const val EXTRA_EVENT_ID = "extra_event_id"
 private const val EXTRA_EVENT_NAME = "extra_event_name"
-private const val TWO_HOURS_MS = 2 * 60 * 60 * 1000L
+private const val EXTRA_HOURS_BEFORE = "extra_hours_before"
 
 class DeadlineReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -35,6 +35,7 @@ class DeadlineReminderReceiver : BroadcastReceiver() {
 
         val eventName = intent.getStringExtra(EXTRA_EVENT_NAME) ?: "الجولة القادمة"
         val eventId = intent.getIntExtra(EXTRA_EVENT_ID, 0)
+        val hoursBefore = intent.getIntExtra(EXTRA_HOURS_BEFORE, 1)
 
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -43,7 +44,7 @@ class DeadlineReminderReceiver : BroadcastReceiver() {
                 "تنبيهات الديدلاين",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "تنبيه قبل إغلاق الديدلاين بساعتين"
+                description = "تنبيه قبل إغلاق الديدلاين بـ 3 ساعات وبساعة واحدة"
             }
             nm.createNotificationChannel(channel)
         }
@@ -51,23 +52,25 @@ class DeadlineReminderReceiver : BroadcastReceiver() {
         val openIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
+        val requestCode = eventId * 10 + hoursBefore
         val contentIntent = PendingIntent.getActivity(
             context,
-            eventId,
+            requestCode,
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val timeText = if (hoursBefore == 1) "ساعة واحدة" else "$hoursBefore ساعات"
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.league_logo)
-            .setContentTitle("🔥 الديدلاين قرب يقفل — $eventName")
-            .setContentText("فاضل ساعتين على قفل الديدلاين! لا تنسى تضبط تشكيلتك والكابتن.")
+            .setContentTitle("الديدلاين قرب يقفل — $eventName")
+            .setContentText("متبقٍ $timeText على قفل الديدلاين. لا تنسَ ضبط تشكيلتك والكابتن.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(contentIntent)
             .build()
 
-        nm.notify(1000 + eventId, notification)
+        nm.notify(1000 + requestCode, notification)
     }
 }
 
@@ -78,29 +81,35 @@ fun scheduleDeadlineReminderTwoHoursBefore(
     deadlineIso: String
 ) {
     val deadlineMillis = parseIsoDeadlineMillis(deadlineIso) ?: return
-    val triggerAtMillis = deadlineMillis - TWO_HOURS_MS
-    if (triggerAtMillis <= System.currentTimeMillis()) return
-
     val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-    val intent = Intent(context, DeadlineReminderReceiver::class.java).apply {
-        putExtra(EXTRA_EVENT_ID, eventId)
-        putExtra(EXTRA_EVENT_NAME, eventName)
-    }
-    val pendingIntent = PendingIntent.getBroadcast(
-        context,
-        eventId,
-        intent,
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    )
+    val now = System.currentTimeMillis()
 
-    try {
-        alarmManager.setAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerAtMillis,
-            pendingIntent
+    listOf(3, 1).forEach { hoursBefore ->
+        val triggerAtMillis = deadlineMillis - (hoursBefore * 60 * 60 * 1000L)
+        if (triggerAtMillis <= now) return@forEach
+
+        val requestCode = eventId * 10 + hoursBefore
+        val intent = Intent(context, DeadlineReminderReceiver::class.java).apply {
+            putExtra(EXTRA_EVENT_ID, eventId)
+            putExtra(EXTRA_EVENT_NAME, eventName)
+            putExtra(EXTRA_HOURS_BEFORE, hoursBefore)
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-    } catch (_: Exception) {
-        // Ignore if alarm permission is restricted
+
+        try {
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis,
+                pendingIntent
+            )
+        } catch (_: Exception) {
+            // Ignore if alarm permission is restricted
+        }
     }
 }
 

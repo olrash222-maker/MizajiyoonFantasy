@@ -173,14 +173,14 @@ fun ManagerDetailsSheet(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ManagerStatCard(
-                            title = "أفضل جولة 🔥",
+                            title = "أفضل جولة",
                             value = bestGw?.let { "${it.points} ن" } ?: "-",
                             subtitle = bestGw?.let { "GW${it.event}" } ?: "",
                             accent = VibrantEmerald,
                             modifier = Modifier.weight(1f)
                         )
                         ManagerStatCard(
-                            title = "أسوأ جولة 🫠",
+                            title = "أسوأ جولة",
                             value = worstGw?.let { "${it.points} ن" } ?: "-",
                             subtitle = worstGw?.let { "GW${it.event}" } ?: "",
                             accent = ElectricCoral,
@@ -193,14 +193,14 @@ fun ManagerDetailsSheet(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ManagerStatCard(
-                            title = "نقاط الدكة 🪑",
+                            title = "نقاط الدكة",
                             value = "$totalBenchPoints ن",
                             subtitle = "مجموع الموسم",
                             accent = SkyBlue,
                             modifier = Modifier.weight(1f)
                         )
                         ManagerStatCard(
-                            title = "السالب ➖",
+                            title = "السالب",
                             value = if (totalHits > 0) "-$totalHits ن" else "0 ن",
                             subtitle = "خصومات الانتقالات",
                             accent = SunnyGold,
@@ -218,7 +218,7 @@ fun ManagerDetailsSheet(
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Text(
-                                text = "تطور النقاط عبر الجولات 📈",
+                                text = "تطور النقاط عبر الجولات",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurface

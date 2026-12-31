@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.SportsSoccer
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -96,7 +100,7 @@ fun FixturesSection(
                 onClick = { liveOnly = !liveOnly },
                 label = {
                     Text(
-                        text = "مباشر فقط 🔴",
+                        text = "مباشر فقط",
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp
                     )
@@ -185,8 +189,8 @@ private fun FixtureMatchCard(
     val isFinished = fixture.finished || fixture.finishedProvisional
     val isLive = fixture.started && !isFinished
     val statusText = when {
-        isLive -> "مباشر 🔴 ${fixture.minutes}' • اضغط للتفاصيل"
-        isFinished -> "انتهت ✅ • اضغط لعرض الأهداف والأسيست"
+        isLive -> "مباشر ${fixture.minutes}'"
+        isFinished -> "انتهت"
         else -> formatFixtureKickoffSudan(fixture.kickoffTime)
     }
     val statusColor = when {
@@ -386,7 +390,7 @@ private fun MatchDetailsSheet(
                             color = if (isLive) ElectricCoral else MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = if (isLive) "مباشر 🔴 ${fixture.minutes}'" else "انتهت ✅",
+                            text = if (isLive) "مباشر ${fixture.minutes}'" else "انتهت",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isLive) ElectricCoral else VibrantEmerald
@@ -405,7 +409,8 @@ private fun MatchDetailsSheet(
             }
 
             MatchStatBlock(
-                title = "مسجّلو الأهداف ⚽",
+                title = "مسجّلو الأهداف",
+                icon = androidx.compose.material.icons.Icons.Filled.SportsSoccer,
                 homeTeam = teamNameAr(fixture.homeShort),
                 awayTeam = teamNameAr(fixture.awayShort),
                 homeItems = fixture.goalsHome,
@@ -414,7 +419,8 @@ private fun MatchDetailsSheet(
             )
 
             MatchStatBlock(
-                title = "صنّاع الأهداف (الأسيست) 🎯",
+                title = "صنّاع الأهداف (الأسيست)",
+                icon = androidx.compose.material.icons.Icons.Filled.AutoAwesome,
                 homeTeam = teamNameAr(fixture.homeShort),
                 awayTeam = teamNameAr(fixture.awayShort),
                 homeItems = fixture.assistsHome,
@@ -423,7 +429,8 @@ private fun MatchDetailsSheet(
             )
 
             MatchStatBlock(
-                title = "نقاط البونص ⭐",
+                title = "نقاط البونص",
+                icon = androidx.compose.material.icons.Icons.Filled.Star,
                 homeTeam = teamNameAr(fixture.homeShort),
                 awayTeam = teamNameAr(fixture.awayShort),
                 homeItems = fixture.bonusHome,
@@ -437,6 +444,7 @@ private fun MatchDetailsSheet(
 @Composable
 private fun MatchStatBlock(
     title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     homeTeam: String,
     awayTeam: String,
     homeItems: List<String>,
@@ -452,12 +460,25 @@ private fun MatchStatBlock(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = title,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = accent
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (icon != null) {
+                    androidx.compose.material3.Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Text(
+                    text = title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = accent
+                )
+            }
             if (homeItems.isEmpty() && awayItems.isEmpty()) {
                 Text(
                     text = "لا توجد بيانات مسجّلة",

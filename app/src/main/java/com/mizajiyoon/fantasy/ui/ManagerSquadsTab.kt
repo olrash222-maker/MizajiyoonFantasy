@@ -92,7 +92,7 @@ fun ManagerSquadsTab(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "اختر المدرب لعرض تشكيلته وانتقالاته 👕",
+                    text = "اختر المدرب لعرض تشكيلته وانتقالاته ",
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onBackground
@@ -109,11 +109,22 @@ fun ManagerSquadsTab(
                             selected = isSelected,
                             onClick = { onSelectManager(entry) },
                             label = {
-                                Text(
-                                    text = "${entry.rank}. ${entry.playerName.split(" ").firstOrNull() ?: entry.entryName}",
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    fontSize = 12.sp
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text(
+                                        text = formatEnNumber(entry.rank),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 12.sp,
+                                        style = tabularTextStyle()
+                                    )
+                                    Text(
+                                        text = entry.playerName.split(" ").firstOrNull() ?: entry.entryName,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 12.sp
+                                    )
+                                }
                             },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = VibrantEmerald,
@@ -232,9 +243,9 @@ private fun SquadSummaryCard(
     val displayBenchPoints = if (hasLiveMinutes) liveBenchPoints else details.benchPoints
     val chipLabel = when (details.activeChip) {
         "wildcard" -> "وايلد كارد 🃏"
-        "freehit" -> "فري هيت 🔄"
-        "bboost" -> "بنش بوست 🪑"
-        "3xc" -> "تربل كابتن 👑"
+        "freehit" -> "فري هيت "
+        "bboost" -> "بنش بوست "
+        "3xc" -> "تربل كابتن "
         else -> null
     }
 
@@ -284,7 +295,7 @@ private fun SquadSummaryCard(
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = if (hasHit) "سالب -${details.transfersCost} ⚠️" else "بدون سالب ✅",
+                        text = if (hasHit) "سالب -${details.transfersCost} " else "بدون سالب ",
                         color = if (hasHit) ElectricCoral else VibrantEmerald,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.sp
@@ -558,21 +569,13 @@ private fun SquadPitchRow(
                 }
                 val hasPlayed = pick.minutes > 0
                 val displayPts = pick.livePoints * pick.multiplier.coerceAtLeast(1)
-                val ptsColor = when {
-                    !hasPlayed -> Color.White.copy(alpha = 0.72f)
-                    displayPts >= 6 -> SunnyGold
-                    displayPts > 0 -> Color(0xFFB9F6CA)
-                    displayPts < 0 -> ElectricCoral
-                    else -> Color.White.copy(alpha = 0.85f)
-                }
+                val pillBg = if (hasPlayed) playerPointsBadgeColor(displayPts) else Color.Black.copy(alpha = 0.28f)
+                val ptsColor = if (hasPlayed && displayPts >= 10) Color.Black else Color.White
                 Spacer(modifier = Modifier.height(3.dp))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            if (hasPlayed) Color.Black.copy(alpha = 0.45f)
-                            else Color.Black.copy(alpha = 0.18f)
-                        )
+                        .background(pillBg)
                         .padding(horizontal = if (isCrowded) 4.dp else 7.dp, vertical = 1.dp)
                 ) {
                     Text(
@@ -604,7 +607,7 @@ private fun SquadBenchCard(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = "الدكة (الاحتياط) 🪑",
+                text = "الدكة (الاحتياط) ",
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurface
@@ -677,7 +680,7 @@ private fun TransfersCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "انتقالات الجولة 🔄",
+                    text = "انتقالات الجولة ",
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     color = MaterialTheme.colorScheme.onSurface
@@ -708,7 +711,7 @@ private fun TransfersCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "❌ ${t.playerOut?.name ?: "لاعب"}",
+                            text = " ${t.playerOut?.name ?: "لاعب"}",
                             color = ElectricCoral,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
@@ -723,7 +726,7 @@ private fun TransfersCard(
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
                         Text(
-                            text = "✅ ${t.playerIn?.name ?: "لاعب"}",
+                            text = " ${t.playerIn?.name ?: "لاعب"}",
                             color = VibrantEmerald,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
@@ -749,10 +752,10 @@ private fun PlayerDetailsSheet(
     val p = pick.player
     val liveTotal = pick.livePoints * pick.multiplier.coerceAtLeast(1)
     val statusInfo = when (p.status) {
-        "a" -> "متاح للعب ✅" to VibrantEmerald
-        "d" -> "مشكوك في مشاركته ⚠️" to SunnyGold
-        "i" -> "مصاب 🚑" to ElectricCoral
-        "s" -> "موقوف 🟥" to ElectricCoral
+        "a" -> "متاح للعب " to VibrantEmerald
+        "d" -> "مشكوك في مشاركته " to SunnyGold
+        "i" -> "مصاب " to ElectricCoral
+        "s" -> "موقوف " to ElectricCoral
         else -> "غير متاح" to ElectricCoral
     }
 
@@ -772,9 +775,9 @@ private fun PlayerDetailsSheet(
         ) {
             val stats = pick.liveStats
             val playedBadge = when {
-                pick.minutes > 0 -> "شارك ${pick.minutes} د ✅" to VibrantEmerald
-                pick.position > 11 -> "دكة (احتياط) 🪑" to SunnyGold
-                else -> "دكة / لم يشارك 🪑" to ElectricCoral
+                pick.minutes > 0 -> "شارك ${pick.minutes} د " to VibrantEmerald
+                pick.position > 11 -> "دكة (احتياط) " to SunnyGold
+                else -> "دكة / لم يشارك " to ElectricCoral
             }
 
             // Hero Header with Jersey + Name + Large GW Points Badge
