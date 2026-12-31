@@ -345,14 +345,7 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
                     icon = { Icon(Icons.Default.Bolt, contentDescription = null) },
-                    label = { Text("1v1", fontSize = 11.sp, maxLines = 1, softWrap = false) },
-                    colors = navColors
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 4,
-                    onClick = { selectedTab = 4 },
-                    icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
-                    label = { Text("الجوائز", fontSize = 11.sp, maxLines = 1, softWrap = false) },
+                    label = { Text("تحديات", fontSize = 11.sp, maxLines = 1, softWrap = false) },
                     colors = navColors
                 )
             }
@@ -483,14 +476,63 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                                     isLoadingFixtures = state.isLoadingFixtures
                                 )
                                 2 -> ScoutTab(state.scoutPlayers, state.smartLineup, state.config.adminCaptainNote)
-                                3 -> CompareTab(
-                                    standings = state.standings,
-                                    first = state.firstManager,
-                                    second = state.secondManager,
-                                    onSelectFirst = viewModel::selectFirstManager,
-                                    onSelectSecond = viewModel::selectSecondManager
-                                )
-                                4 -> AwardsTab(state.awards)
+                                3 -> {
+                                    var subTab by rememberSaveable { mutableIntStateOf(0) }
+                                    Column(modifier = Modifier.fillMaxSize()) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                                .padding(4.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            listOf("مقارنة 1v1" to Icons.Default.Bolt, "الجوائز" to Icons.Default.AutoAwesome).forEachIndexed { idx, (title, icon) ->
+                                                val selected = subTab == idx
+                                                Row(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .clip(RoundedCornerShape(9.dp))
+                                                        .background(
+                                                            if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+                                                        )
+                                                        .clickable { subTab = idx }
+                                                        .padding(vertical = 8.dp),
+                                                    horizontalArrangement = Arrangement.Center,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Icon(
+                                                        imageVector = icon,
+                                                        contentDescription = null,
+                                                        tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = title,
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Box(modifier = Modifier.weight(1f)) {
+                                            if (subTab == 0) {
+                                                CompareTab(
+                                                    standings = state.standings,
+                                                    first = state.firstManager,
+                                                    second = state.secondManager,
+                                                    onSelectFirst = viewModel::selectFirstManager,
+                                                    onSelectSecond = viewModel::selectSecondManager
+                                                )
+                                            } else {
+                                                AwardsTab(state.awards)
+                                            }
+                                        }
+                                    }
+                                }
                                 5 -> ManagerSquadsTab(
                                     standings = state.standings,
                                     selectedManager = state.selectedSquadManager,
@@ -1507,7 +1549,14 @@ private fun formatSudanTime(isoUtc: String): String {
         val sudanFormatter = SimpleDateFormat("EEEE d MMM • hh:mm a", Locale("ar", "SD")).apply {
             timeZone = TimeZone.getTimeZone("Africa/Khartoum")
         }
-        sudanFormatter.format(date)
+        val formatted = sudanFormatter.format(date)
+        formatted.map { ch ->
+            when (ch) {
+                in '٠'..'٩' -> '0' + (ch - '٠')
+                in '۰'..'۹' -> '0' + (ch - '۰')
+                else -> ch
+            }
+        }.joinToString("")
     } catch (_: Exception) {
         isoUtc.replace("T", " ").replace("Z", " UTC")
     }
