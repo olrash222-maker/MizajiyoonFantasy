@@ -27,6 +27,9 @@ import com.mizajiyoon.fantasy.ui.components.formatEnDecimal
 import com.mizajiyoon.fantasy.ui.components.formatEnNumber
 import com.mizajiyoon.fantasy.ui.components.formatEnTime
 import com.mizajiyoon.fantasy.ui.components.tabularTextStyle
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import com.mizajiyoon.fantasy.data.teamNameAr
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
