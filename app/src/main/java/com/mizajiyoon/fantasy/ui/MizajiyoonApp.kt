@@ -2811,16 +2811,18 @@ private fun AboutAppDialog(onDismiss: () -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "تطوير وإعداد",
-                            fontSize = 12.sp,
+                            text = "تم بناء وتصميم وتطوير التطبيق بالكامل",
+                            fontSize = 11.sp,
+                            textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "عثمان الرشيد حسين",
-                            fontSize = 18.sp,
+                            text = "عثمان الرشيد ( الماجــيكو )",
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = VibrantEmerald
+                            textAlign = TextAlign.Center,
+                            color = AppColors.EmeraldPositive
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         val ctx = LocalContext.current

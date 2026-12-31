@@ -504,13 +504,13 @@ private fun SquadPitchRow(
                         shape = RoundedCornerShape(14.dp)
                     )
                     .clickable { onPlayerClick(pick) }
-                    .padding(vertical = 6.dp, horizontal = 2.dp)
+                    .padding(horizontal = 2.dp, vertical = 2.dp)
             ) {
                 Box(contentAlignment = Alignment.TopEnd) {
                     JerseyIcon(
                         teamShort = pick.player.teamShort,
                         isGoalkeeper = pick.player.positionType == 1,
-                        size = if (isCrowded) 34.dp else 42.dp
+                        size = if (isCrowded) 34.dp else 38.dp
                     )
                     if (pick.player.status != "a") {
                         Box(
@@ -519,15 +519,17 @@ private fun SquadPitchRow(
                                 .size(14.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (pick.player.status == "d") SunnyGold else ElectricCoral
-                                ),
+                                    if (pick.player.status == "d") AppColors.GoldAchievement else AppColors.CoralError
+                                )
+                                .border(BorderStroke(1.dp, Color.Black.copy(alpha = 0.35f)), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "!",
                                 fontSize = 8.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color.Black
+                                color = Color.Black,
+                                lineHeight = 9.sp
                             )
                         }
                     }
@@ -536,32 +538,34 @@ private fun SquadPitchRow(
                             modifier = Modifier
                                 .size(16.dp)
                                 .clip(CircleShape)
-                                .background(if (pick.isCaptain) SunnyGold else SkyBlue),
+                                .background(if (pick.isCaptain) AppColors.GoldAchievement else SkyBlue)
+                                .border(BorderStroke(1.dp, Color.Black.copy(alpha = 0.35f)), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = if (pick.isCaptain) "C" else "V",
                                 fontSize = 8.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color.Black
+                                color = Color.Black,
+                                lineHeight = 9.sp
                             )
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color.Black.copy(alpha = 0.36f))
-                        .padding(horizontal = 2.dp, vertical = 2.dp),
+                        .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .padding(horizontal = 3.dp, vertical = 2.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = pick.player.name,
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
-                        fontSize = if (isCrowded) 9.sp else 10.sp,
+                        fontSize = if (isCrowded) 9.sp else 9.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center
@@ -569,20 +573,22 @@ private fun SquadPitchRow(
                 }
                 val hasPlayed = pick.minutes > 0
                 val displayPts = pick.livePoints * pick.multiplier.coerceAtLeast(1)
-                val pillBg = if (hasPlayed) playerPointsBadgeColor(displayPts) else Color.Black.copy(alpha = 0.28f)
+                val pillBg = if (hasPlayed) playerPointsBadgeColor(displayPts) else Color.Black.copy(alpha = 0.38f)
                 val ptsColor = if (hasPlayed && displayPts >= 10) Color.Black else Color.White
-                Spacer(modifier = Modifier.height(3.dp))
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp))
                         .background(pillBg)
-                        .padding(horizontal = if (isCrowded) 4.dp else 7.dp, vertical = 1.dp)
+                        .padding(horizontal = 2.dp, vertical = 1.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (hasPlayed) "$displayPts ن" else "لم يلعب",
+                        text = if (hasPlayed) "${formatEnNumber(displayPts)} ن" else "لم يلعب",
                         color = ptsColor,
                         fontWeight = if (hasPlayed) FontWeight.ExtraBold else FontWeight.Medium,
-                        fontSize = if (hasPlayed) 9.5.sp else 8.5.sp,
+                        fontSize = 8.sp,
+                        style = tabularTextStyle(),
                         maxLines = 1
                     )
                 }
