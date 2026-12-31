@@ -47,7 +47,8 @@ data class LeagueUiState(
     val isLoadingSquad: Boolean = false,
     val squadError: String? = null,
     val fixtures: List<FixtureDisplayItem> = emptyList(),
-    val isLoadingFixtures: Boolean = false
+    val isLoadingFixtures: Boolean = false,
+    val hasLiveMatch: Boolean = false
 )
 
 class LeagueViewModel(
@@ -76,7 +77,12 @@ class LeagueViewModel(
     private fun startAutoRefresh() {
         viewModelScope.launch {
             while (isActive) {
-                delay(AUTO_REFRESH_INTERVAL_MS)
+                val interval = if (_uiState.value.hasLiveMatch) {
+                    LIVE_REFRESH_INTERVAL_MS
+                } else {
+                    IDLE_REFRESH_INTERVAL_MS
+                }
+                delay(interval)
                 if (isAutoRefreshEnabled) {
                     refresh()
                 }
@@ -89,7 +95,14 @@ class LeagueViewModel(
             _uiState.update { it.copy(isLoadingFixtures = true) }
             try {
                 val items = repository.loadFixtures()
-                _uiState.update { it.copy(fixtures = items, isLoadingFixtures = false) }
+                val liveNow = items.any { it.started && !it.finished }
+                _uiState.update {
+                    it.copy(
+                        fixtures = items,
+                        hasLiveMatch = liveNow,
+                        isLoadingFixtures = false
+                    )
+                }
             } catch (_: Exception) {
                 _uiState.update { it.copy(isLoadingFixtures = false) }
             }
@@ -316,6 +329,7 @@ class LeagueViewModel(
     }
 
     companion object {
-        private const val AUTO_REFRESH_INTERVAL_MS = 5 * 60_000L
+        private const val LIVE_REFRESH_INTERVAL_MS = 60_000L
+        private const val IDLE_REFRESH_INTERVAL_MS = 5 * 60_000L
     }
 }

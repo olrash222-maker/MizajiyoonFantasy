@@ -199,13 +199,22 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = state.currentEvent?.let {
-                                    "الجولة ${it.id} • ${BuildConfig.LEAGUE_ID}"
-                                } ?: "كود الدوري: ${BuildConfig.LEAGUE_ID}",
+                                text = when {
+                                    state.hasLiveMatch -> "🔴 مباشر الآن • تحديث تلقائي كل دقيقة"
+                                    state.lastUpdatedMillis > 0L -> {
+                                        val timeText = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                                            .format(java.util.Date(state.lastUpdatedMillis))
+                                        val gwText = state.currentEvent?.let { "الجولة ${it.id}" } ?: "كود ${BuildConfig.LEAGUE_ID}"
+                                        "$gwText • آخر تحديث $timeText"
+                                    }
+                                    else -> state.currentEvent?.let {
+                                        "الجولة ${it.id} • ${BuildConfig.LEAGUE_ID}"
+                                    } ?: "كود الدوري: ${BuildConfig.LEAGUE_ID}"
+                                },
                                 fontSize = 11.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                color = Color.White.copy(alpha = 0.88f)
+                                color = if (state.hasLiveMatch) Color(0xFFFFD54F) else Color.White.copy(alpha = 0.88f)
                             )
                         }
                     }
