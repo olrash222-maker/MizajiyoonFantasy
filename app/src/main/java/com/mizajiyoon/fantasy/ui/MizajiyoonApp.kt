@@ -1981,11 +1981,12 @@ private fun CompareTab(
                         }
 
                         // Rank Delta Row
+                        val neutralColor = MaterialTheme.colorScheme.onSurfaceVariant
                         val deltaText: (Int) -> Pair<String, Color> = { d ->
                             when {
                                 d > 0 -> "▲ +$d" to VibrantEmerald
                                 d < 0 -> "▼ $d" to ElectricCoral
-                                else -> "—" to MaterialTheme.colorScheme.onSurfaceVariant
+                                else -> "—" to neutralColor
                             }
                         }
                         val firstDelta = deltaText(first.rankDelta)
