@@ -239,17 +239,17 @@ private fun FixtureMatchCard(
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             androidx.compose.material3.Icon(
                                 imageVector = Icons.Filled.Home,
                                 contentDescription = null,
                                 tint = VibrantEmerald,
-                                modifier = Modifier.size(10.dp)
+                                modifier = Modifier.size(12.dp)
                             )
                             Text(
-                                text = "أرضه (H)",
-                                fontSize = 9.sp,
+                                text = "على أرضه",
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = VibrantEmerald
                             )
@@ -257,7 +257,7 @@ private fun FixtureMatchCard(
                     }
                 }
 
-                // Score or VS
+                // Score or VS (BiDi-safe 3-element Row)
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
@@ -271,21 +271,45 @@ private fun FixtureMatchCard(
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    val scoreText = if (fixture.homeScore != null && fixture.awayScore != null) {
-                        "${fixture.homeScore}  -  ${fixture.awayScore}"
-                    } else {
-                        "VS"
+                    val scoreColor = when {
+                        isLive -> ElectricCoral
+                        isFinished -> MaterialTheme.colorScheme.onSurface
+                        else -> SunnyGold
                     }
-                    Text(
-                        text = scoreText,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp,
-                        color = when {
-                            isLive -> ElectricCoral
-                            isFinished -> MaterialTheme.colorScheme.onSurface
-                            else -> SunnyGold
+                    if (fixture.homeScore != null && fixture.awayScore != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = com.mizajiyoon.fantasy.ui.components.formatEnNumber(fixture.homeScore),
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp,
+                                style = com.mizajiyoon.fantasy.ui.components.tabularTextStyle(),
+                                color = scoreColor
+                            )
+                            Text(
+                                text = "-",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = scoreColor.copy(alpha = 0.7f)
+                            )
+                            Text(
+                                text = com.mizajiyoon.fantasy.ui.components.formatEnNumber(fixture.awayScore),
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp,
+                                style = com.mizajiyoon.fantasy.ui.components.tabularTextStyle(),
+                                color = scoreColor
+                            )
                         }
-                    )
+                    } else {
+                        Text(
+                            text = "VS",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp,
+                            color = scoreColor
+                        )
+                    }
                 }
 
                 // Away team
@@ -305,11 +329,11 @@ private fun FixtureMatchCard(
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "خارج (A)",
-                                fontSize = 9.sp,
+                                text = "خارج أرضه",
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = SkyBlue
                             )
@@ -317,7 +341,7 @@ private fun FixtureMatchCard(
                                 imageVector = Icons.Filled.Flight,
                                 contentDescription = null,
                                 tint = SkyBlue,
-                                modifier = Modifier.size(10.dp)
+                                modifier = Modifier.size(12.dp)
                             )
                         }
                     }
@@ -352,7 +376,7 @@ private fun FdrBadge(difficulty: Int) {
     val (label, bgColor) = when (difficulty) {
         1, 2 -> "سهل ($difficulty)" to VibrantEmerald
         3 -> "متوسط ($difficulty)" to SunnyGold
-        4 -> "صعب ($difficulty)" to Color(0xFFFF7043)
+        4 -> "صعب ($difficulty)" to com.mizajiyoon.fantasy.ui.components.AppColors.DifficultyHard
         else -> "نار ($difficulty)" to ElectricCoral
     }
     Box(

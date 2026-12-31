@@ -13,8 +13,8 @@ android {
         applicationId = "com.mizajiyoon.fantasy"
         minSdk = 24
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.1.7"
+        versionCode = 10
+        versionName = "1.1.8"
 
         buildConfigField("int", "LEAGUE_ID", "1020946")
     }

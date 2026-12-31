@@ -378,87 +378,93 @@ private fun SquadPitchCard(
     val mids = starters.filter { it.player.positionType == 3 }
     val fwds = starters.filter { it.player.positionType == 4 }
 
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF0A7D4F))
+        Text(
+            text = "التشكيلة الأساسية • اضغط على أي لاعب لتفاصيله",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+        Card(
+            shape = RoundedCornerShape(22.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            // Mowed grass stripes + white pitch markings
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val w = size.width
-                val h = size.height
-                val stripeCount = 8
-                val stripeH = h / stripeCount
-                for (i in 0 until stripeCount) {
-                    if (i % 2 == 0) {
-                        drawRect(
-                            color = Color.White.copy(alpha = 0.045f),
-                            topLeft = androidx.compose.ui.geometry.Offset(0f, i * stripeH),
-                            size = androidx.compose.ui.geometry.Size(w, stripeH)
-                        )
-                    }
-                }
-                val lineColor = Color.White.copy(alpha = 0.24f)
-                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
-                // Outer boundary
-                drawRect(
-                    color = lineColor,
-                    topLeft = androidx.compose.ui.geometry.Offset(10.dp.toPx(), 10.dp.toPx()),
-                    size = androidx.compose.ui.geometry.Size(w - 20.dp.toPx(), h - 20.dp.toPx()),
-                    style = stroke
-                )
-                // Halfway line
-                drawLine(
-                    color = lineColor,
-                    start = androidx.compose.ui.geometry.Offset(10.dp.toPx(), h / 2f),
-                    end = androidx.compose.ui.geometry.Offset(w - 10.dp.toPx(), h / 2f),
-                    strokeWidth = 2.dp.toPx()
-                )
-                // Center circle
-                drawCircle(
-                    color = lineColor,
-                    radius = w * 0.14f,
-                    center = androidx.compose.ui.geometry.Offset(w / 2f, h / 2f),
-                    style = stroke
-                )
-                // Top penalty box
-                drawRect(
-                    color = lineColor,
-                    topLeft = androidx.compose.ui.geometry.Offset(w * 0.24f, 10.dp.toPx()),
-                    size = androidx.compose.ui.geometry.Size(w * 0.52f, h * 0.13f),
-                    style = stroke
-                )
-                // Bottom penalty box
-                drawRect(
-                    color = lineColor,
-                    topLeft = androidx.compose.ui.geometry.Offset(w * 0.24f, h - 10.dp.toPx() - h * 0.13f),
-                    size = androidx.compose.ui.geometry.Size(w * 0.52f, h * 0.13f),
-                    style = stroke
-                )
-            }
-
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .background(Color(0xFF0A7D4F))
             ) {
-                Text(
-                    text = "التشكيلة الأساسية • اضغط على أي لاعب لتفاصيله",
-                    color = SunnyGold,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 12.sp
-                )
-                if (gks.isNotEmpty()) SquadPitchRow(gks, onPlayerClick)
-                if (defs.isNotEmpty()) SquadPitchRow(defs, onPlayerClick)
-                if (mids.isNotEmpty()) SquadPitchRow(mids, onPlayerClick)
-                if (fwds.isNotEmpty()) SquadPitchRow(fwds, onPlayerClick)
+                // Mowed grass stripes + white pitch markings
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    val w = size.width
+                    val h = size.height
+                    val stripeCount = 8
+                    val stripeH = h / stripeCount
+                    for (i in 0 until stripeCount) {
+                        if (i % 2 == 0) {
+                            drawRect(
+                                color = Color.White.copy(alpha = 0.045f),
+                                topLeft = androidx.compose.ui.geometry.Offset(0f, i * stripeH),
+                                size = androidx.compose.ui.geometry.Size(w, stripeH)
+                            )
+                        }
+                    }
+                    val lineColor = Color.White.copy(alpha = 0.24f)
+                    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+                    // Outer boundary
+                    drawRect(
+                        color = lineColor,
+                        topLeft = androidx.compose.ui.geometry.Offset(10.dp.toPx(), 10.dp.toPx()),
+                        size = androidx.compose.ui.geometry.Size(w - 20.dp.toPx(), h - 20.dp.toPx()),
+                        style = stroke
+                    )
+                    // Halfway line
+                    drawLine(
+                        color = lineColor,
+                        start = androidx.compose.ui.geometry.Offset(10.dp.toPx(), h / 2f),
+                        end = androidx.compose.ui.geometry.Offset(w - 10.dp.toPx(), h / 2f),
+                        strokeWidth = 2.dp.toPx()
+                    )
+                    // Center circle
+                    drawCircle(
+                        color = lineColor,
+                        radius = w * 0.14f,
+                        center = androidx.compose.ui.geometry.Offset(w / 2f, h / 2f),
+                        style = stroke
+                    )
+                    // Top penalty box
+                    drawRect(
+                        color = lineColor,
+                        topLeft = androidx.compose.ui.geometry.Offset(w * 0.24f, 10.dp.toPx()),
+                        size = androidx.compose.ui.geometry.Size(w * 0.52f, h * 0.13f),
+                        style = stroke
+                    )
+                    // Bottom penalty box
+                    drawRect(
+                        color = lineColor,
+                        topLeft = androidx.compose.ui.geometry.Offset(w * 0.24f, h - 10.dp.toPx() - h * 0.13f),
+                        size = androidx.compose.ui.geometry.Size(w * 0.52f, h * 0.13f),
+                        style = stroke
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    if (gks.isNotEmpty()) SquadPitchRow(gks, onPlayerClick)
+                    if (defs.isNotEmpty()) SquadPitchRow(defs, onPlayerClick)
+                    if (mids.isNotEmpty()) SquadPitchRow(mids, onPlayerClick)
+                    if (fwds.isNotEmpty()) SquadPitchRow(fwds, onPlayerClick)
+                }
             }
         }
     }
@@ -486,36 +492,34 @@ private fun SquadPitchRow(
             } else {
                 Modifier.width(78.dp)
             }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = cardModifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.16f),
-                                Color.Black.copy(alpha = 0.28f)
-                            )
-                        )
+            val hasPlayed = pick.minutes > 0
+            val displayPts = pick.livePoints * pick.multiplier.coerceAtLeast(1)
+            val pillBg = if (hasPlayed) playerPointsBadgeColor(displayPts) else Color.Black.copy(alpha = 0.38f)
+            val ptsColor = if (hasPlayed && displayPts >= 10) Color.Black else Color.White
+            com.mizajiyoon.fantasy.ui.components.PlayerPitchCard(
+                name = pick.player.name,
+                pillText = if (hasPlayed) "${formatEnNumber(displayPts)} ن" else "لم يلعب",
+                pillBgColor = pillBg,
+                pillTextColor = ptsColor,
+                onClick = { onPlayerClick(pick) },
+                modifier = cardModifier,
+                isCaptain = pick.isCaptain,
+                isViceCaptain = pick.isViceCaptain,
+                nameFontSize = if (isCrowded) 10.sp else 10.5.sp,
+                pillFontSize = 10.sp,
+                pillFontWeight = if (hasPlayed) FontWeight.ExtraBold else FontWeight.Medium,
+                cardBackgroundBrush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.16f),
+                        Color.Black.copy(alpha = 0.28f)
                     )
-                    .border(
-                        width = if (pick.isCaptain) 1.5.dp else 1.dp,
-                        color = borderColor,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    .clickable { onPlayerClick(pick) }
-                    .padding(horizontal = 2.dp, vertical = 2.dp)
-            ) {
-                Box(contentAlignment = Alignment.TopEnd) {
-                    JerseyIcon(
-                        teamShort = pick.player.teamShort,
-                        isGoalkeeper = pick.player.positionType == 1,
-                        size = if (isCrowded) 34.dp else 38.dp
-                    )
-                    if (pick.player.status != "a") {
+                ),
+                cardBorderColor = borderColor,
+                cardBorderWidth = if (pick.isCaptain) 1.5.dp else 1.dp,
+                topStartBadge = if (pick.player.status != "a") {
+                    {
                         Box(
                             modifier = Modifier
-                                .align(Alignment.TopStart)
                                 .size(14.dp)
                                 .clip(CircleShape)
                                 .background(
@@ -533,66 +537,15 @@ private fun SquadPitchRow(
                             )
                         }
                     }
-                    if (pick.isCaptain || pick.isViceCaptain) {
-                        Box(
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clip(CircleShape)
-                                .background(if (pick.isCaptain) AppColors.GoldAchievement else SkyBlue)
-                                .border(BorderStroke(1.dp, Color.Black.copy(alpha = 0.35f)), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (pick.isCaptain) "C" else "V",
-                                fontSize = 8.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color.Black,
-                                lineHeight = 9.sp
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
-                        .background(Color.Black.copy(alpha = 0.55f))
-                        .padding(horizontal = 3.dp, vertical = 2.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = pick.player.name,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = if (isCrowded) 9.sp else 9.5.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
+                } else null,
+                jerseyContent = {
+                    JerseyIcon(
+                        teamShort = pick.player.teamShort,
+                        isGoalkeeper = pick.player.positionType == 1,
+                        size = if (isCrowded) 34.dp else 38.dp
                     )
                 }
-                val hasPlayed = pick.minutes > 0
-                val displayPts = pick.livePoints * pick.multiplier.coerceAtLeast(1)
-                val pillBg = if (hasPlayed) playerPointsBadgeColor(displayPts) else Color.Black.copy(alpha = 0.38f)
-                val ptsColor = if (hasPlayed && displayPts >= 10) Color.Black else Color.White
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp))
-                        .background(pillBg)
-                        .padding(horizontal = 2.dp, vertical = 1.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (hasPlayed) "${formatEnNumber(displayPts)} ن" else "لم يلعب",
-                        color = ptsColor,
-                        fontWeight = if (hasPlayed) FontWeight.ExtraBold else FontWeight.Medium,
-                        fontSize = 8.sp,
-                        style = tabularTextStyle(),
-                        maxLines = 1
-                    )
-                }
-            }
+            )
         }
     }
 }
@@ -714,33 +667,53 @@ private fun TransfersCard(
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = " ${t.playerOut?.name ?: "لاعب"}",
-                            color = ElectricCoral,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
+                        Column(
                             modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            horizontalAlignment = Alignment.Start
+                        ) {
+                            Text(
+                                text = "خروج",
+                                color = ElectricCoral,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            )
+                            Text(
+                                text = t.playerOut?.name ?: "لاعب",
+                                color = ElectricCoral,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = "انتقال",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
                         )
-                        Text(
-                            text = "←",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
-                        Text(
-                            text = " ${t.playerIn?.name ?: "لاعب"}",
-                            color = VibrantEmerald,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
+                        Column(
                             modifier = Modifier.weight(1f),
-                            textAlign = TextAlign.End,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            Text(
+                                text = "دخول",
+                                color = VibrantEmerald,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            )
+                            Text(
+                                text = t.playerIn?.name ?: "لاعب",
+                                color = VibrantEmerald,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.End,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }

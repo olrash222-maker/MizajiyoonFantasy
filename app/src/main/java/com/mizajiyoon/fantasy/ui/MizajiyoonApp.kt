@@ -202,90 +202,104 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.league_logo),
-                            contentDescription = "شعار دوري فانتازي المزاجيين",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .clickable {
-                                    adminTapCount++
-                                    if (adminTapCount >= 5) {
-                                        adminTapCount = 0
-                                        showAdminDialog = true
+            Column {
+                val topBarTextColor = if (state.isDarkMode) MaterialTheme.colorScheme.onSurface else Color.White
+                val topBarSubTextColor = when {
+                    state.hasLiveMatch -> AppColors.GoldAchievement
+                    state.isDarkMode -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> Color.White.copy(alpha = 0.88f)
+                }
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(
+                                painter = painterResource(id = R.drawable.league_logo),
+                                contentDescription = "شعار دوري فانتازي المزاجيين",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        adminTapCount++
+                                        if (adminTapCount >= 5) {
+                                            adminTapCount = 0
+                                            showAdminDialog = true
+                                        }
                                     }
-                                }
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = state.leagueName,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
                             )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                if (state.hasLiveMatch) {
-                                    LiveDot(color = AppColors.CoralError, size = 7.dp)
-                                }
-                                val timeSuffix = if (state.lastUpdatedMillis > 0L) {
-                                    " • ${formatEnTime(state.lastUpdatedMillis)}"
-                                } else {
-                                    ""
-                                }
-                                val statusText = when {
-                                    state.hasLiveMatch -> "مباشر الآن$timeSuffix"
-                                    state.currentEvent != null -> "الجولة ${formatEnNumber(state.currentEvent!!.id)}$timeSuffix"
-                                    else -> "كود ${formatEnNumber(BuildConfig.LEAGUE_ID)}"
-                                }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
                                 Text(
-                                    text = statusText,
-                                    fontSize = 11.sp,
+                                    text = state.leagueName,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 18.sp,
+                                    color = topBarTextColor,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = tabularTextStyle(),
-                                    color = if (state.hasLiveMatch) AppColors.GoldAchievement else Color.White.copy(alpha = 0.88f)
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    if (state.hasLiveMatch) {
+                                        LiveDot(color = AppColors.CoralError, size = 7.dp)
+                                    }
+                                    val timeSuffix = if (state.lastUpdatedMillis > 0L) {
+                                        " • ${formatEnTime(state.lastUpdatedMillis)}"
+                                    } else {
+                                        ""
+                                    }
+                                    val statusText = when {
+                                        state.hasLiveMatch -> "مباشر الآن$timeSuffix"
+                                        state.currentEvent != null -> "الجولة ${formatEnNumber(state.currentEvent!!.id)}$timeSuffix"
+                                        else -> "كود ${formatEnNumber(BuildConfig.LEAGUE_ID)}"
+                                    }
+                                    Text(
+                                        text = statusText,
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = tabularTextStyle(),
+                                        color = topBarSubTextColor
+                                    )
+                                }
                             }
                         }
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { viewModel.toggleDarkMode() }) {
-                        Icon(
-                            imageVector = if (state.isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
-                            contentDescription = if (state.isDarkMode) "الوضع الفاتح" else "الوضع الداكن",
-                            tint = Color.White
-                        )
-                    }
-                    IconButton(onClick = { showAboutDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = "عن التطبيق",
-                            tint = Color.White
-                        )
-                    }
-                    IconButton(onClick = { viewModel.refresh() }) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "تحديث",
-                            tint = Color.White
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = VibrantEmerald
+                    },
+                    actions = {
+                        IconButton(onClick = { viewModel.toggleDarkMode() }) {
+                            Icon(
+                                imageVector = if (state.isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                contentDescription = if (state.isDarkMode) "الوضع الفاتح" else "الوضع الداكن",
+                                tint = topBarTextColor
+                            )
+                        }
+                        IconButton(onClick = { showAboutDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = "عن التطبيق",
+                                tint = topBarTextColor
+                            )
+                        }
+                        IconButton(onClick = { viewModel.refresh() }) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "تحديث",
+                                tint = topBarTextColor
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = if (state.isDarkMode) MaterialTheme.colorScheme.surface else Color(0xFF006B5E)
+                    )
                 )
-            )
+                if (state.isDarkMode) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                }
+            }
         },
         bottomBar = {
             NavigationBar(
@@ -293,8 +307,8 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                 tonalElevation = 8.dp
             ) {
                 val navColors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = VibrantEmerald,
-                    selectedTextColor = VibrantEmerald,
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
                     indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -303,42 +317,42 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
                     icon = { Icon(Icons.Default.WorkspacePremium, contentDescription = null) },
-                    label = { Text("الترتيب", fontSize = 10.sp, maxLines = 1) },
+                    label = { Text("الترتيب", fontSize = 11.sp, maxLines = 1, softWrap = false) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 5,
                     onClick = { selectedTab = 5 },
                     icon = { Icon(Icons.Default.Checkroom, contentDescription = null) },
-                    label = { Text("التشكيلات", fontSize = 10.sp, maxLines = 1) },
+                    label = { Text("التشكيلات", fontSize = 11.sp, maxLines = 1, softWrap = false) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     icon = { Icon(Icons.Default.SportsSoccer, contentDescription = null) },
-                    label = { Text("الجولة", fontSize = 10.sp, maxLines = 1) },
+                    label = { Text("الجولة", fontSize = 11.sp, maxLines = 1, softWrap = false) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
                     icon = { Icon(Icons.Default.Radar, contentDescription = null) },
-                    label = { Text("الكشّاف", fontSize = 10.sp, maxLines = 1) },
+                    label = { Text("الكشّاف", fontSize = 11.sp, maxLines = 1, softWrap = false) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
                     icon = { Icon(Icons.Default.Bolt, contentDescription = null) },
-                    label = { Text("1v1", fontSize = 10.sp, maxLines = 1) },
+                    label = { Text("1v1", fontSize = 11.sp, maxLines = 1, softWrap = false) },
                     colors = navColors
                 )
                 NavigationBarItem(
                     selected = selectedTab == 4,
                     onClick = { selectedTab = 4 },
                     icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
-                    label = { Text("الجوائز", fontSize = 10.sp, maxLines = 1) },
+                    label = { Text("الجوائز", fontSize = 11.sp, maxLines = 1, softWrap = false) },
                     colors = navColors
                 )
             }
@@ -443,7 +457,7 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                         AnimatedContent(
                             targetState = selectedTab,
                             transitionSpec = {
-                                val direction = if (targetState > initialState) 1 else -1
+                                val direction = if (targetState > initialState) -1 else 1
                                 (slideInHorizontally(
                                     animationSpec = tween(260, easing = FastOutSlowInEasing)
                                 ) { width -> width / 4 * direction } +
@@ -1372,12 +1386,19 @@ private fun GameweekTab(
                             .padding(20.dp)
                     ) {
                         Column {
-                            Text(
-                                text = "الديدلاين القادم (الجولة ${formatEnNumber(event.id)})",
-                                fontWeight = FontWeight.Bold,
-                                color = AppColors.GoldAchievement,
-                                fontSize = 15.sp
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color.Black.copy(alpha = 0.22f))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "الديدلاين القادم (الجولة ${formatEnNumber(event.id)})",
+                                    fontWeight = FontWeight.Bold,
+                                    color = AppColors.GoldAchievement,
+                                    fontSize = 14.sp
+                                )
+                            }
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = formatSudanTime(event.deadlineTime),
@@ -1921,40 +1942,27 @@ private fun PitchRow(
             } else {
                 Modifier.weight(1f)
             }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = cardModifier
-                    .clickable { onPlayerClick(player) }
-                    .padding(horizontal = 2.dp, vertical = 2.dp)
-            ) {
-                Box(contentAlignment = Alignment.TopEnd) {
-                    JerseyIcon(
-                        teamShort = player.teamShort,
-                        isGoalkeeper = player.positionType == 1,
-                        size = 38.dp
-                    )
-                    if (isCaptain || isVice) {
+            val pillText = if (player.nextFixtureLabel.isNotEmpty()) {
+                "\u200E£${player.price} • ${player.nextFixtureLabel}\u200E"
+            } else {
+                "\u200E£${player.price}m\u200E"
+            }
+            com.mizajiyoon.fantasy.ui.components.PlayerPitchCard(
+                name = player.name,
+                pillText = pillText,
+                pillBgColor = fxColor.copy(alpha = 0.85f),
+                pillTextColor = Color.Black,
+                onClick = { onPlayerClick(player) },
+                modifier = cardModifier,
+                isCaptain = isCaptain,
+                isViceCaptain = isVice,
+                nameFontSize = 9.5.sp,
+                pillFontSize = 7.5.sp,
+                pillFontWeight = FontWeight.ExtraBold,
+                topStartBadge = if (player.smartRating > 0.0) {
+                    {
                         Box(
                             modifier = Modifier
-                                .size(16.dp)
-                                .clip(CircleShape)
-                                .background(if (isCaptain) AppColors.GoldAchievement else SkyBlue)
-                                .border(BorderStroke(1.dp, Color.Black.copy(alpha = 0.35f)), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (isCaptain) "C" else "V",
-                                fontSize = 8.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color.Black,
-                                lineHeight = 9.sp
-                            )
-                        }
-                    }
-                    if (player.smartRating > 0.0) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(AppColors.GoldAchievement)
                                 .padding(horizontal = 3.dp, vertical = 1.dp)
@@ -1962,55 +1970,21 @@ private fun PitchRow(
                             Text(
                                 text = formatEnDecimal(player.smartRating, 1),
                                 color = Color.Black,
-                                fontSize = 7.5.sp,
+                                fontSize = 8.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 style = tabularTextStyle()
                             )
                         }
                     }
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(Color.Black.copy(alpha = 0.55f))
-                        .padding(horizontal = 3.dp, vertical = 2.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = player.name,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 9.5.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
+                } else null,
+                jerseyContent = {
+                    JerseyIcon(
+                        teamShort = player.teamShort,
+                        isGoalkeeper = player.positionType == 1,
+                        size = 38.dp
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp))
-                        .background(fxColor.copy(alpha = 0.85f))
-                        .padding(horizontal = 2.dp, vertical = 1.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (player.nextFixtureLabel.isNotEmpty()) {
-                            "\u200E£${player.price} • ${player.nextFixtureLabel}\u200E"
-                        } else {
-                            "\u200E£${player.price}m\u200E"
-                        },
-                        color = Color.Black,
-                        fontSize = 7.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = tabularTextStyle()
-                    )
-                }
-            }
+            )
         }
     }
 }

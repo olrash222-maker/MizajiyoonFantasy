@@ -3,11 +3,13 @@ package com.mizajiyoon.fantasy.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,13 +44,26 @@ import java.util.Locale
  * Unified semantic design tokens for Mizajiyoon Fantasy.
  */
 object AppColors {
-    val EmeraldPositive = Color(0xFF10B981)
-    val GoldAchievement = Color(0xFFF59E0B)
-    val CoralError = Color(0xFFF43F5E)
-    val PurpleLeader = Color(0xFF8B5CF6)
+    val EmeraldPositive = com.mizajiyoon.fantasy.ui.theme.EmeraldDark
+    val EmeraldHeaderLight = com.mizajiyoon.fantasy.ui.theme.EmeraldLight
+    val EmeraldHeaderDark = Color(0xFF062E26)
+    val GoldAchievement = com.mizajiyoon.fantasy.ui.theme.SunnyGold
+    val GoldOnLight = com.mizajiyoon.fantasy.ui.theme.GoldLight
+    val CoralError = com.mizajiyoon.fantasy.ui.theme.ElectricCoral
+    val DifficultyHard = Color(0xFFFF7043)
+    val PurpleLeader = com.mizajiyoon.fantasy.ui.theme.RoyalPurple
+    val PurpleOnDark = com.mizajiyoon.fantasy.ui.theme.PurpleDark
     val NeutralSlate = Color(0xFF64748B)
     val PodiumDarkTop = Color(0xFF065F46)
     val PodiumDarkBottom = Color(0xFF022C22)
+}
+
+object AppSpacing {
+    val xs: Dp = 4.dp
+    val sm: Dp = 8.dp
+    val md: Dp = 12.dp
+    val lg: Dp = 16.dp
+    val xl: Dp = 24.dp
 }
 
 object AppShapes {
@@ -68,7 +83,7 @@ fun isAppDarkTheme(): Boolean {
 }
 
 /**
- * Unified container card: 16.dp radius, 1.dp subtle border in dark mode, soft elevation in light mode.
+ * Unified container card: 16.dp radius, 1.dp subtle border using outlineVariant in dark mode, soft elevation in light mode.
  */
 @Composable
 fun AppCard(
@@ -80,7 +95,7 @@ fun AppCard(
 ) {
     val isDark = isAppDarkTheme()
     val stroke = borderColor?.let { BorderStroke(1.dp, it) }
-        ?: if (isDark) BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)) else null
+        ?: if (isDark) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
     val elevation = if (isDark) 0.dp else 3.dp
 
     Card(
@@ -94,7 +109,7 @@ fun AppCard(
 }
 
 /**
- * Unified inner stat/metric card: 12.dp radius.
+ * Unified inner stat/metric card: 12.dp radius with subtle 1.dp outlineVariant border in both modes.
  */
 @Composable
 fun AppInnerCard(
@@ -105,7 +120,10 @@ fun AppInnerCard(
 ) {
     val isDark = isAppDarkTheme()
     val stroke = borderColor?.let { BorderStroke(1.dp, it) }
-        ?: if (isDark) BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)) else null
+        ?: BorderStroke(
+            1.dp,
+            if (isDark) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+        )
 
     Card(
         modifier = modifier,
@@ -289,3 +307,120 @@ fun StatusPill(
         )
     }
 }
+
+/**
+ * Unified player card used on both the Manager Squads pitch and the Smart Lineup pitch.
+ * Gives consistent jersey sizing, non-overlapping C/V badges, name pill, and bottom info pill.
+ */
+@Composable
+fun PlayerPitchCard(
+    name: String,
+    pillText: String,
+    pillBgColor: Color,
+    pillTextColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isCaptain: Boolean = false,
+    isViceCaptain: Boolean = false,
+    nameFontSize: androidx.compose.ui.unit.TextUnit = 10.5.sp,
+    pillFontSize: androidx.compose.ui.unit.TextUnit = 10.sp,
+    pillFontWeight: FontWeight = FontWeight.ExtraBold,
+    cardBackgroundBrush: androidx.compose.ui.graphics.Brush? = null,
+    cardBorderColor: Color? = null,
+    cardBorderWidth: Dp = 1.dp,
+    topStartBadge: (@Composable () -> Unit)? = null,
+    jerseyContent: @Composable () -> Unit
+) {
+    val showBorder = cardBorderColor != null && (isCaptain || isViceCaptain)
+    val containerModifier = modifier
+        .clip(RoundedCornerShape(12.dp))
+        .let { m -> if (cardBackgroundBrush != null && (isCaptain || isViceCaptain)) m.background(cardBackgroundBrush) else m }
+        .let { m ->
+            if (showBorder) {
+                m.border(cardBorderWidth, cardBorderColor!!, RoundedCornerShape(12.dp))
+            } else m
+        }
+        .clickable { onClick() }
+        .padding(horizontal = 2.dp, vertical = 2.dp)
+
+    androidx.compose.foundation.layout.Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = containerModifier
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            jerseyContent()
+            if (topStartBadge != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = 1.dp)
+                ) {
+                    topStartBadge()
+                }
+            }
+            if (isCaptain || isViceCaptain) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(end = 1.dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(if (isCaptain) AppColors.GoldAchievement else Color(0xFF38BDF8))
+                        .border(BorderStroke(1.dp, Color.Black.copy(alpha = 0.35f)), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (isCaptain) "C" else "V",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.Black,
+                        lineHeight = 10.sp
+                    )
+                }
+            }
+        }
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                .background(Color.Black.copy(alpha = 0.58f))
+                .padding(horizontal = 3.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = name,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = nameFontSize,
+                maxLines = 1,
+                softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
+                .background(pillBgColor)
+                .padding(horizontal = 2.dp, vertical = 1.5.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = pillText,
+                color = pillTextColor,
+                fontWeight = pillFontWeight,
+                fontSize = pillFontSize,
+                style = tabularTextStyle(),
+                maxLines = 1,
+                softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+

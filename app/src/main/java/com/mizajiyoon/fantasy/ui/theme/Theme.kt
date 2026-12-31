@@ -13,13 +13,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.mizajiyoon.fantasy.R
 
-// Joyful, vibrant sports palette
-val VibrantEmerald = Color(0xFF00B87C)
+// Unified accessible sports palette (Single source of truth)
+val EmeraldLight = Color(0xFF00875A)   // Contrast > 4.5:1 with White
+val EmeraldDark = Color(0xFF10B981)    // Comfortable emerald for Dark Mode
+val EmeraldOnDarkText = Color(0xFF042319)
+val VibrantEmerald = EmeraldDark
 val DeepTeal = Color(0xFF007A6E)
-val SunnyGold = Color(0xFFFFB300)
-val ElectricCoral = Color(0xFFFF5A5F)
+val SunnyGold = Color(0xFFF59E0B)
+val GoldLight = Color(0xFFB45309)      // Readable dark gold for Light Mode text
+val ElectricCoral = Color(0xFFF43F5E)
 val SkyBlue = Color(0xFF2196F3)
 val RoyalPurple = Color(0xFF7C4DFF)
+val PurpleDark = Color(0xFFA78BFA)     // Crisp purple on #16272B dark surfaces
 
 val AppBackground = Color(0xFFF3FAF7)
 val CardSurface = Color(0xFFFFFFFF)
@@ -64,10 +69,10 @@ private val MizajiyoonTypography = Typography(
 )
 
 private val MizajiyoonLightColorScheme = lightColorScheme(
-    primary = VibrantEmerald,
+    primary = EmeraldLight,
     onPrimary = Color.White,
-    secondary = SunnyGold,
-    onSecondary = Color(0xFF2B1E00),
+    secondary = GoldLight,
+    onSecondary = Color.White,
     tertiary = RoyalPurple,
     background = AppBackground,
     onBackground = TextPrimary,
@@ -79,11 +84,11 @@ private val MizajiyoonLightColorScheme = lightColorScheme(
 )
 
 private val MizajiyoonDarkColorScheme = darkColorScheme(
-    primary = VibrantEmerald,
-    onPrimary = Color.White,
+    primary = EmeraldDark,
+    onPrimary = EmeraldOnDarkText,
     secondary = SunnyGold,
     onSecondary = Color(0xFF2B1E00),
-    tertiary = RoyalPurple,
+    tertiary = PurpleDark,
     background = DarkBackground,
     onBackground = DarkTextPrimary,
     surface = DarkCardSurface,
@@ -98,9 +103,13 @@ fun MizajiyoonTheme(
     darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) MizajiyoonDarkColorScheme else MizajiyoonLightColorScheme,
-        typography = MizajiyoonTypography,
-        content = content
-    )
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
+    ) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) MizajiyoonDarkColorScheme else MizajiyoonLightColorScheme,
+            typography = MizajiyoonTypography,
+            content = content
+        )
+    }
 }
