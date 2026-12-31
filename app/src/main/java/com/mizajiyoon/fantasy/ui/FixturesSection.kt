@@ -1,8 +1,11 @@
 package com.mizajiyoon.fantasy.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import com.mizajiyoon.fantasy.ui.components.isAppDarkTheme
+import com.mizajiyoon.fantasy.ui.components.tabularTextStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -468,6 +471,92 @@ private fun MatchDetailsSheet(
                             text = teamNameAr(fixture.awayShort),
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
+                        )
+                    }
+                }
+            }
+
+            // Bento Grid quick summary (Goals, Assists, Bonus)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isAppDarkTheme()) Color(0xFF0A1416) else MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                    border = BorderStroke(1.dp, VibrantEmerald.copy(alpha = 0.45f)),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.weight(1.4f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("الأهداف", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${fixture.goalsHome.size}",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = VibrantEmerald,
+                                style = tabularTextStyle()
+                            )
+                            Text(
+                                text = "${fixture.goalsAway.size}",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = SunnyGold,
+                                style = tabularTextStyle()
+                            )
+                        }
+                    }
+                }
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = SkyBlue.copy(alpha = 0.14f)
+                    ),
+                    border = BorderStroke(1.dp, SkyBlue.copy(alpha = 0.35f)),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("الأسيست", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            text = "${fixture.assistsHome.size + fixture.assistsAway.size}",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = SkyBlue,
+                            style = tabularTextStyle()
+                        )
+                    }
+                }
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = SunnyGold.copy(alpha = 0.16f)
+                    ),
+                    border = BorderStroke(1.dp, SunnyGold.copy(alpha = 0.4f)),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("البونص", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            text = "${fixture.bonusHome.size + fixture.bonusAway.size}",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = SunnyGold,
+                            style = tabularTextStyle()
                         )
                     }
                 }
