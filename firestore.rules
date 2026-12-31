@@ -6,7 +6,7 @@ service cloud.firestore {
     // Allow only authenticated admin users to write/update config.
     match /config/league {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.token.admin == true;
+      allow write: if request.auth != null && request.auth.uid == "3RJoWaTD05bwof79xF42b9so7JM2";
     }
 
     // Deny everything else by default.

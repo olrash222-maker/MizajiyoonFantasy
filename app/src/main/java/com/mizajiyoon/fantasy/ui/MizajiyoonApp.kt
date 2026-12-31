@@ -580,8 +580,11 @@ private fun AdminPanelDialog(
     onPublish: (String, String, String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val auth = remember { com.google.firebase.auth.FirebaseAuth.getInstance() }
+    var emailInput by remember { mutableStateOf(auth.currentUser?.email.orEmpty()) }
     var pinInput by remember { mutableStateOf("") }
-    var unlocked by remember { mutableStateOf(false) }
+    var unlocked by remember { mutableStateOf(auth.currentUser != null) }
+    var isSigningIn by remember { mutableStateOf(false) }
     var pinError by remember { mutableStateOf<String?>(null) }
     var failedAttempts by remember { mutableStateOf(0) }
     var lockoutSeconds by remember { mutableStateOf(0) }
@@ -631,14 +634,29 @@ private fun AdminPanelDialog(
                                     color = Color.White
                                 )
                                 Text(
-                                    text = if (unlocked) "نشر فوري • وضع الإدارة مفعّل" else "محمية برمز PIN ومقاومة للتخمين",
+                                    text = if (unlocked) {
+                                        "نشر فوري • ${auth.currentUser?.email ?: "وضع الإدارة"}"
+                                    } else {
+                                        "محمية بـ Firebase Auth"
+                                    },
                                     fontSize = 11.sp,
-                                    color = Color.White.copy(alpha = 0.8f)
+                                    color = Color.White.copy(alpha = 0.8f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
                     },
                     actions = {
+                        if (unlocked) {
+                            TextButton(onClick = {
+                                auth.signOut()
+                                unlocked = false
+                                pinInput = ""
+                            }) {
+                                Text("خروج", color = Color(0xFFFFD54F), fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                         TextButton(onClick = onDismiss) {
                             Text("إغلاق", color = Color.White, fontWeight = FontWeight.SemiBold)
                         }
@@ -680,22 +698,35 @@ private fun AdminPanelDialog(
                         text = if (lockoutSeconds > 0) {
                             "انتظر $lockoutSeconds ثانية قبل المحاولة مرة أخرى."
                         } else {
-                            "أدخل رمز الأدمن للمتابعة (المحاولات المتبقية: ${3 - failedAttempts})"
+                            "سجّل الدخول بحساب الأدمن (المحاولات المتبقية: ${3 - failedAttempts})"
                         },
                         fontSize = 13.sp,
                         color = if (lockoutSeconds > 0) ElectricCoral else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(20.dp))
                     OutlinedTextField(
+                        value = emailInput,
+                        onValueChange = {
+                            emailInput = it
+                            pinError = null
+                        },
+                        enabled = lockoutSeconds == 0 && !isSigningIn,
+                        singleLine = true,
+                        label = { Text("بريد الأدمن الإلكتروني") },
+                        isError = pinError != null,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
                         value = pinInput,
                         onValueChange = {
                             pinInput = it
                             pinError = null
                         },
-                        enabled = lockoutSeconds == 0,
+                        enabled = lockoutSeconds == 0 && !isSigningIn,
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
-                        label = { Text("رمز PIN") },
+                        label = { Text("كلمة المرور") },
                         isError = pinError != null,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -705,22 +736,34 @@ private fun AdminPanelDialog(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(
-                        enabled = lockoutSeconds == 0,
+                        enabled = lockoutSeconds == 0 && !isSigningIn,
                         onClick = {
-                            if (verifyAdminPin(pinInput, config.adminPin)) {
-                                unlocked = true
-                                failedAttempts = 0
-                                pinError = null
-                            } else {
-                                failedAttempts += 1
-                                if (failedAttempts >= 3) {
-                                    lockoutSeconds = 30
-                                    failedAttempts = 0
-                                    pinError = "تم قفل الدخول مؤقتاً لمدة 30 ثانية."
-                                } else {
-                                    pinError = "الرمز غير صحيح"
-                                }
+                            val email = emailInput.trim()
+                            val pass = pinInput
+                            if (email.isBlank() || pass.isBlank()) {
+                                pinError = "أدخل البريد الإلكتروني وكلمة المرور"
+                                return@Button
                             }
+                            isSigningIn = true
+                            pinError = null
+                            auth.signInWithEmailAndPassword(email, pass)
+                                .addOnSuccessListener {
+                                    isSigningIn = false
+                                    unlocked = true
+                                    failedAttempts = 0
+                                    pinError = null
+                                }
+                                .addOnFailureListener {
+                                    isSigningIn = false
+                                    failedAttempts += 1
+                                    if (failedAttempts >= 3) {
+                                        lockoutSeconds = 30
+                                        failedAttempts = 0
+                                        pinError = "تم قفل الدخول مؤقتاً لمدة 30 ثانية."
+                                    } else {
+                                        pinError = "بيانات الدخول غير صحيحة أو تأكد من الإنترنت"
+                                    }
+                                }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald),
                         modifier = Modifier
@@ -729,7 +772,11 @@ private fun AdminPanelDialog(
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Text(
-                            text = if (lockoutSeconds > 0) "انتظر $lockoutSeconds ث" else "دخول لوحة الأدمن",
+                            text = when {
+                                isSigningIn -> "جاري التحقق..."
+                                lockoutSeconds > 0 -> "انتظر $lockoutSeconds ث"
+                                else -> "دخول لوحة الأدمن"
+                            },
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )
