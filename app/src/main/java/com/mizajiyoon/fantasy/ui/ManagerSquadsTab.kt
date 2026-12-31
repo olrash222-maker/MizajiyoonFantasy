@@ -58,6 +58,13 @@ import com.mizajiyoon.fantasy.ui.theme.ElectricCoral
 import com.mizajiyoon.fantasy.ui.theme.SkyBlue
 import com.mizajiyoon.fantasy.ui.theme.SunnyGold
 import com.mizajiyoon.fantasy.ui.theme.VibrantEmerald
+import com.mizajiyoon.fantasy.ui.components.AppColors
+import com.mizajiyoon.fantasy.ui.components.AppInnerCard
+import com.mizajiyoon.fantasy.ui.components.AppShapes
+import com.mizajiyoon.fantasy.ui.components.CardIconPair
+import com.mizajiyoon.fantasy.ui.components.formatEnNumber
+import com.mizajiyoon.fantasy.ui.components.playerPointsBadgeColor
+import com.mizajiyoon.fantasy.ui.components.tabularTextStyle
 
 @Composable
 fun ManagerSquadsTab(
@@ -816,19 +823,21 @@ private fun PlayerDetailsSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                val ptsAccent = if (pick.minutes > 0) playerPointsBadgeColor(liveTotal) else AppColors.NeutralSlate
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
-                        .background(VibrantEmerald.copy(alpha = 0.14f))
-                        .border(BorderStroke(1.5.dp, VibrantEmerald), RoundedCornerShape(14.dp))
+                        .background(ptsAccent.copy(alpha = 0.14f))
+                        .border(BorderStroke(1.5.dp, ptsAccent), RoundedCornerShape(14.dp))
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (pick.minutes > 0) "$liveTotal ن" else "—",
+                        text = if (pick.minutes > 0) "${formatEnNumber(liveTotal)} ن" else "—",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 20.sp,
-                        color = VibrantEmerald
+                        style = tabularTextStyle(),
+                        color = ptsAccent
                     )
                 }
             }
@@ -873,10 +882,7 @@ private fun PlayerDetailsSheet(
             }
 
             // Single grouped card for Current Gameweek Match Stats
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)),
+            AppInnerCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -894,20 +900,32 @@ private fun PlayerDetailsSheet(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            MiniMetricBox("أهداف ⚽", "${stats.goalsScored}", VibrantEmerald, Modifier.weight(1f))
-                            MiniMetricBox("أسيست 🅰️", "${stats.assists}", SkyBlue, Modifier.weight(1f))
-                            MiniMetricBox("بونص ⭐", "${stats.bonus}", SunnyGold, Modifier.weight(1f))
+                            MiniMetricBox("أهداف", formatEnNumber(stats.goalsScored), AppColors.EmeraldPositive, Modifier.weight(1f))
+                            MiniMetricBox("أسيست", formatEnNumber(stats.assists), SkyBlue, Modifier.weight(1f))
+                            MiniMetricBox("بونص", formatEnNumber(stats.bonus), AppColors.GoldAchievement, Modifier.weight(1f))
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            MiniMetricBox("دقائق", "${pick.minutes}'", SkyBlue, Modifier.weight(1f))
-                            MiniMetricBox("بطاقات", "${stats.yellowCards} 🟨 • ${stats.redCards} 🟥", ElectricCoral, Modifier.weight(1f))
+                            MiniMetricBox("دقائق", "${formatEnNumber(pick.minutes)}'", SkyBlue, Modifier.weight(1f))
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .padding(vertical = 8.dp, horizontal = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                CardIconPair(yellowCards = stats.yellowCards, redCards = stats.redCards)
+                                Text("بطاقات", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                             MiniMetricBox(
                                 if (p.positionType == 1) "تصديات" else "كلين شيت",
-                                if (p.positionType == 1) "${stats.saves}" else "${stats.cleanSheets}",
-                                VibrantEmerald,
+                                formatEnNumber(if (p.positionType == 1) stats.saves else stats.cleanSheets),
+                                AppColors.EmeraldPositive,
                                 Modifier.weight(1f)
                             )
                         }

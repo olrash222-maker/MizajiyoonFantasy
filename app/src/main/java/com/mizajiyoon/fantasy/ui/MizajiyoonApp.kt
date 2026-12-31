@@ -17,6 +17,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.graphicsLayer
+import com.mizajiyoon.fantasy.ui.components.AppCard
+import com.mizajiyoon.fantasy.ui.components.AppColors
+import com.mizajiyoon.fantasy.ui.components.AppInnerCard
+import com.mizajiyoon.fantasy.ui.components.AppShapes
+import com.mizajiyoon.fantasy.ui.components.AvatarWithBadge
+import com.mizajiyoon.fantasy.ui.components.LiveDot
+import com.mizajiyoon.fantasy.ui.components.formatEnDecimal
+import com.mizajiyoon.fantasy.ui.components.formatEnNumber
+import com.mizajiyoon.fantasy.ui.components.formatEnTime
+import com.mizajiyoon.fantasy.ui.components.tabularTextStyle
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -206,24 +216,32 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            Text(
-                                text = when {
-                                    state.hasLiveMatch -> "🔴 مباشر الآن"
-                                    state.lastUpdatedMillis > 0L -> {
-                                        val timeText = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
-                                            .format(java.util.Date(state.lastUpdatedMillis))
-                                        val gwText = state.currentEvent?.let { "الجولة ${it.id}" } ?: "كود ${BuildConfig.LEAGUE_ID}"
-                                        "$gwText • آخر تحديث $timeText"
-                                    }
-                                    else -> state.currentEvent?.let {
-                                        "الجولة ${it.id} • ${BuildConfig.LEAGUE_ID}"
-                                    } ?: "كود الدوري: ${BuildConfig.LEAGUE_ID}"
-                                },
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = if (state.hasLiveMatch) Color(0xFFFFD54F) else Color.White.copy(alpha = 0.88f)
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                if (state.hasLiveMatch) {
+                                    LiveDot(color = AppColors.CoralError, size = 7.dp)
+                                }
+                                val timeSuffix = if (state.lastUpdatedMillis > 0L) {
+                                    " • ${formatEnTime(state.lastUpdatedMillis)}"
+                                } else {
+                                    ""
+                                }
+                                val statusText = when {
+                                    state.hasLiveMatch -> "مباشر الآن$timeSuffix"
+                                    state.currentEvent != null -> "الجولة ${formatEnNumber(state.currentEvent!!.id)}$timeSuffix"
+                                    else -> "كود ${formatEnNumber(BuildConfig.LEAGUE_ID)}"
+                                }
+                                Text(
+                                    text = statusText,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = tabularTextStyle(),
+                                    color = if (state.hasLiveMatch) AppColors.GoldAchievement else Color.White.copy(alpha = 0.88f)
+                                )
+                            }
                         }
                     }
                 },
@@ -323,27 +341,6 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                     color = SunnyGold,
                     trackColor = VibrantEmerald.copy(alpha = 0.25f)
                 )
-            }
-            if (state.lastUpdatedMillis > 0L && !state.isOfflineCache) {
-                val timeFmt = remember {
-                    SimpleDateFormat("hh:mm a", Locale("ar")).apply {
-                        timeZone = TimeZone.getTimeZone("Africa/Khartoum")
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(VibrantEmerald.copy(alpha = 0.10f))
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "آخر تحديث: ${timeFmt.format(java.util.Date(state.lastUpdatedMillis))} • يتحدث تلقائياً كل دقيقة",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.78f)
-                    )
-                }
             }
             if (state.isOfflineCache) {
                 Box(
@@ -1486,25 +1483,96 @@ private fun ScoutTab(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
+    var selectedSmartPlayer by remember { mutableStateOf<ScoutPlayer?>(null) }
+    val squadCost = if (lineup.totalSquadCost > 0.0) lineup.totalSquadCost else lineup.totalCost
+    val bank = (100.0 - squadCost).coerceAtLeast(0.0)
+    val avgRating = if (lineup.averageRating > 0.0) lineup.averageRating else {
+        (listOfNotNull(lineup.gk) + lineup.defenders + lineup.midfielders + lineup.forwards)
+            .takeIf { it.isNotEmpty() }
+            ?.map { it.smartRating }
+            ?.average() ?: 0.0
+    }
+
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 92.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        // Top 3 summary pills: £XX.Xm / £100.0m | البنك £X.Xm | ★ التقييم X.X/10
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1.3f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(BorderStroke(1.dp, VibrantEmerald.copy(alpha = 0.35f)), RoundedCornerShape(12.dp))
+                        .padding(vertical = 8.dp, horizontal = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "\u200E£${String.format(Locale.US, "%.1f", squadCost)}m / £100.0m\u200E",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(0.95f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(BorderStroke(1.dp, SkyBlue.copy(alpha = 0.35f)), RoundedCornerShape(12.dp))
+                        .padding(vertical = 8.dp, horizontal = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "البنك \u200E£${String.format(Locale.US, "%.1f", bank)}m\u200E",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = SkyBlue,
+                        maxLines = 1
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1.05f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(SunnyGold.copy(alpha = 0.14f))
+                        .border(BorderStroke(1.dp, SunnyGold), RoundedCornerShape(12.dp))
+                        .padding(vertical = 8.dp, horizontal = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "★ ${String.format(Locale.US, "%.1f", avgRating)}/10",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = SunnyGold,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
         if (captainNote.isNotBlank()) {
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = "💡 $captainNote",
                         color = MaterialTheme.colorScheme.primary,
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(12.dp)
+                        modifier = Modifier.padding(10.dp)
                     )
                 }
             }
@@ -1532,28 +1600,24 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
                         }
                         val lineColor = Color.White.copy(alpha = 0.28f)
                         val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f)
-                        // Outer pitch frame
                         drawRect(
                             color = lineColor,
                             topLeft = androidx.compose.ui.geometry.Offset(18f, 18f),
                             size = androidx.compose.ui.geometry.Size(size.width - 36f, size.height - 36f),
                             style = stroke
                         )
-                        // Halfway line
                         drawLine(
                             color = lineColor,
                             start = androidx.compose.ui.geometry.Offset(18f, size.height / 2f),
                             end = androidx.compose.ui.geometry.Offset(size.width - 18f, size.height / 2f),
                             strokeWidth = 3f
                         )
-                        // Center circle
                         drawCircle(
                             color = lineColor,
                             radius = size.width * 0.14f,
                             center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f),
                             style = stroke
                         )
-                        // Top penalty box
                         val boxW = size.width * 0.44f
                         val boxH = size.height * 0.12f
                         drawRect(
@@ -1562,7 +1626,6 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
                             size = androidx.compose.ui.geometry.Size(boxW, boxH),
                             style = stroke
                         )
-                        // Bottom penalty box
                         drawRect(
                             color = lineColor,
                             topLeft = androidx.compose.ui.geometry.Offset((size.width - boxW) / 2f, size.height - 18f - boxH),
@@ -1578,21 +1641,19 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        val totalEp = (listOfNotNull(lineup.gk) + lineup.defenders + lineup.midfielders + lineup.forwards)
-                            .sumOf { it.epNext }
                         Text(
-                            text = "تشكيلة الجولة الذكية (3-4-3) • \u200E£${String.format(Locale.US, "%.1f", lineup.totalCost)}m\u200E • توقع ${String.format(Locale.US, "%.1f", totalEp)} ن",
+                            text = "التشكيلة الأساسية (3-4-3) • اضغط على أي لاعب لتقييمه",
                             color = SunnyGold,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
+                            fontSize = 11.sp
                         )
 
                         lineup.gk?.let {
-                            PitchRow(listOf(it), lineup.captain?.id, lineup.viceCaptain?.id)
+                            PitchRow(listOf(it), lineup.captain?.id, lineup.viceCaptain?.id) { p -> selectedSmartPlayer = p }
                         }
-                        PitchRow(lineup.defenders, lineup.captain?.id, lineup.viceCaptain?.id)
-                        PitchRow(lineup.midfielders, lineup.captain?.id, lineup.viceCaptain?.id)
-                        PitchRow(lineup.forwards, lineup.captain?.id, lineup.viceCaptain?.id)
+                        PitchRow(lineup.defenders, lineup.captain?.id, lineup.viceCaptain?.id) { p -> selectedSmartPlayer = p }
+                        PitchRow(lineup.midfielders, lineup.captain?.id, lineup.viceCaptain?.id) { p -> selectedSmartPlayer = p }
+                        PitchRow(lineup.forwards, lineup.captain?.id, lineup.viceCaptain?.id) { p -> selectedSmartPlayer = p }
                     }
                 }
             }
@@ -1607,48 +1668,63 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "الدكة (الاحتياط المقترح) 🪑",
+                            text = "الدكة (4 لاعبين) 🪑",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             lineup.bench.forEach { player ->
+                                val fxColor = when {
+                                    player.nextFixtureDifficulty <= 2 -> VibrantEmerald
+                                    player.nextFixtureDifficulty >= 4 -> ElectricCoral
+                                    else -> SunnyGold
+                                }
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(RoundedCornerShape(10.dp))
                                         .background(VibrantEmerald.copy(alpha = 0.08f))
-                                        .padding(vertical = 8.dp, horizontal = 4.dp)
+                                        .clickable { selectedSmartPlayer = player }
+                                        .padding(vertical = 6.dp, horizontal = 3.dp)
                                 ) {
                                     JerseyIcon(
                                         teamShort = player.teamShort,
                                         isGoalkeeper = player.positionType == 1,
-                                        size = 38.dp
+                                        size = 32.dp
                                     )
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(3.dp))
                                     Text(
                                         text = player.name,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "£${player.price}m",
-                                        fontSize = 10.sp,
-                                        color = VibrantEmerald,
+                                        text = "\u200E£${player.price}m\u200E",
+                                        fontSize = 9.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = FontWeight.SemiBold
                                     )
+                                    if (player.nextFixtureLabel.isNotEmpty()) {
+                                        Text(
+                                            text = player.nextFixtureLabel,
+                                            fontSize = 8.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = fxColor,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1657,24 +1733,39 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
             }
         }
     }
+
+    selectedSmartPlayer?.let { player ->
+        SmartPlayerDetailsSheet(
+            player = player,
+            isCaptain = player.id == lineup.captain?.id,
+            isVice = player.id == lineup.viceCaptain?.id,
+            onDismiss = { selectedSmartPlayer = null }
+        )
+    }
 }
 
 @Composable
 private fun PitchRow(
     players: List<ScoutPlayer>,
     captainId: Int?,
-    viceId: Int?
+    viceId: Int?,
+    onPlayerClick: (ScoutPlayer) -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
         players.forEach { player ->
             val isCaptain = player.id == captainId
             val isVice = player.id == viceId
+            val fxColor = when {
+                player.nextFixtureDifficulty <= 2 -> VibrantEmerald
+                player.nextFixtureDifficulty >= 4 -> ElectricCoral
+                else -> SunnyGold
+            }
             val cardModifier = if (players.size == 1) {
-                Modifier.width(92.dp)
+                Modifier.width(94.dp)
             } else {
                 Modifier.weight(1f)
             }
@@ -1682,14 +1773,15 @@ private fun PitchRow(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = cardModifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black.copy(alpha = 0.24f))
+                    .background(Color.Black.copy(alpha = 0.28f))
+                    .clickable { onPlayerClick(player) }
                     .padding(vertical = 5.dp, horizontal = 3.dp)
             ) {
                 Box(contentAlignment = Alignment.TopEnd) {
                     JerseyIcon(
                         teamShort = player.teamShort,
                         isGoalkeeper = player.positionType == 1,
-                        size = 34.dp
+                        size = 32.dp
                     )
                     if (isCaptain || isVice) {
                         Box(
@@ -1708,7 +1800,7 @@ private fun PitchRow(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = player.name,
                     color = Color.White,
@@ -1721,17 +1813,208 @@ private fun PitchRow(
                 Text(
                     text = "\u200E£${player.price}m\u200E",
                     color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 9.sp,
+                    fontSize = 8.5.sp,
                     fontWeight = FontWeight.Medium
                 )
-                Text(
-                    text = "توقع ${player.epNext} ن",
-                    color = SunnyGold,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                if (player.nextFixtureLabel.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 1.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(fxColor.copy(alpha = 0.24f))
+                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                    ) {
+                        Text(
+                            text = player.nextFixtureLabel,
+                            color = fxColor,
+                            fontSize = 7.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    }
+                }
+                if (player.smartRating > 0.0) {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(SunnyGold)
+                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                    ) {
+                        Text(
+                            text = "★ ${String.format(Locale.US, "%.1f", player.smartRating)}",
+                            color = Color.Black,
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SmartPlayerDetailsSheet(
+    player: ScoutPlayer,
+    isCaptain: Boolean,
+    isVice: Boolean,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val diffText = when (player.nextFixtureDifficulty) {
+        1, 2 -> "سهلة"
+        3 -> "متوسطة"
+        else -> "صعبة"
+    }
+    val diffColor = when (player.nextFixtureDifficulty) {
+        1, 2 -> VibrantEmerald
+        3 -> SunnyGold
+        else -> ElectricCoral
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Hero header: Jersey + Name + Glowing Rating Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                JerseyIcon(
+                    teamShort = player.teamShort,
+                    isGoalkeeper = player.positionType == 1,
+                    size = 54.dp
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = player.name,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 20.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (isCaptain) {
+                            Text("C", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = SunnyGold)
+                        } else if (isVice) {
+                            Text("V", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = SkyBlue)
+                        }
+                    }
+                    Text(
+                        text = "${teamNameAr(player.teamShort)} • ${player.positionLabel}",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(SunnyGold.copy(alpha = 0.16f))
+                        .border(BorderStroke(1.5.dp, SunnyGold), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "★ ${String.format(Locale.US, "%.1f", player.smartRating)} / 10",
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp,
+                        color = SunnyGold
+                    )
+                }
+            }
+
+            // Next Fixture Pill
+            if (player.nextFixtureLabel.isNotEmpty()) {
+                val homeAwayAr = if (player.nextFixtureIsHome) "على أرضه" else "خارج أرضه"
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(diffColor.copy(alpha = 0.14f))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "المباراة القادمة: ${player.nextFixtureLabel} • $homeAwayAr • $diffText",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = diffColor
+                    )
+                }
+            }
+
+            // Selection reason box
+            if (player.selectionReason.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(VibrantEmerald.copy(alpha = 0.12f))
+                        .border(BorderStroke(1.dp, VibrantEmerald.copy(alpha = 0.35f)), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = "سبب الاختيار: ${player.selectionReason}",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = VibrantEmerald
+                    )
+                }
+            }
+
+            // 2x2 metrics grid
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SmartMetricBox("السعر", "£${player.price}m", VibrantEmerald, Modifier.weight(1f))
+                SmartMetricBox("الفورم", "${player.form}", SkyBlue, Modifier.weight(1f))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SmartMetricBox("التوقع", "${player.epNext}", SunnyGold, Modifier.weight(1f))
+                SmartMetricBox("الملكية", "${player.selectedBy}%", RoyalPurple, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmartMetricBox(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+            .padding(vertical = 10.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(text = value, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = accent)
     }
 }
 
@@ -2127,15 +2410,25 @@ private fun ManagerSelector(
         OutlinedButton(
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp)
+            shape = AppShapes.InnerCard,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
         ) {
-            Text(
-                text = "$label: ${selected?.entryName ?: "اختر فريقاً"}",
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = label,
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = selected?.entryName ?: "اختر فريقاً",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
         DropdownMenu(
             expanded = expanded,
@@ -2143,7 +2436,24 @@ private fun ManagerSelector(
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text("${option.rank}. ${option.entryName} (${option.playerName})") },
+                    text = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = formatEnNumber(option.rank),
+                                fontWeight = FontWeight.ExtraBold,
+                                color = AppColors.EmeraldPositive,
+                                style = tabularTextStyle()
+                            )
+                            Text(
+                                text = "${option.entryName} (${option.playerName})",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    },
                     onClick = {
                         onSelect(option)
                         expanded = false
@@ -2164,10 +2474,8 @@ private fun AwardsTab(awards: List<LeagueAward>) {
     ) {
         if (awards.isNotEmpty()) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, VibrantEmerald.copy(alpha = 0.25f)),
+                AppCard(
+                    borderColor = AppColors.EmeraldPositive.copy(alpha = 0.25f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -2179,23 +2487,24 @@ private fun AwardsTab(awards: List<LeagueAward>) {
                     ) {
                         Column {
                             Text(
-                                text = "جوائز الجولة 🏆",
+                                text = "جوائز الجولة",
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 15.sp,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${awards.size} ألقاب مميزة في الدوري",
+                                text = "${formatEnNumber(awards.size)} ألقاب مميزة في الدوري",
                                 fontSize = 11.sp,
+                                style = tabularTextStyle(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Button(
                             onClick = {
                                 val text = buildString {
-                                    appendLine("🏆 جوائز دوري فانتازي المزاجيين:")
+                                    appendLine("جوائز دوري فانتازي المزاجيين:")
                                     awards.forEach { a ->
-                                        appendLine("${a.emoji} ${a.title}: ${a.entry.entryName} (${a.highlightValue})")
+                                        appendLine("• ${a.title}: ${a.entry.entryName} (${a.highlightValue})")
                                     }
                                 }
                                 val intent = Intent().apply {
@@ -2205,11 +2514,11 @@ private fun AwardsTab(awards: List<LeagueAward>) {
                                 }
                                 context.startActivity(Intent.createChooser(intent, "مشاركة الجوائز"))
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald),
-                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = AppColors.EmeraldPositive),
+                            shape = AppShapes.InnerCard,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
-                            Text("مشاركة 📤", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("مشاركة", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -2218,18 +2527,22 @@ private fun AwardsTab(awards: List<LeagueAward>) {
 
         items(awards) { award ->
             val accent = when (award.title) {
-                "ملك الجولة" -> SunnyGold
-                "المنحوس" -> ElectricCoral
-                "الصاروخ الصاعد" -> VibrantEmerald
-                "السقوط الحر" -> ElectricCoral
-                else -> RoyalPurple
+                "ملك الجولة" -> AppColors.GoldAchievement
+                "المنحوس" -> AppColors.CoralError
+                "الصاروخ الصاعد" -> AppColors.EmeraldPositive
+                "السقوط الحر" -> AppColors.CoralError
+                else -> AppColors.PurpleLeader
             }
-            val gradient = listOf(accent.copy(alpha = 0.22f), MaterialTheme.colorScheme.surface)
+            val badgeIcon = when (award.title) {
+                "ملك الجولة" -> Icons.Filled.EmojiEvents
+                "الصاروخ الصاعد" -> Icons.Filled.Bolt
+                "زعيم المزاجيين" -> Icons.Filled.WorkspacePremium
+                else -> Icons.Filled.Star
+            }
+            val gradient = listOf(accent.copy(alpha = 0.18f), MaterialTheme.colorScheme.surface)
 
-            Card(
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
+            AppCard(
+                borderColor = accent.copy(alpha = 0.40f),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -2239,15 +2552,13 @@ private fun AwardsTab(awards: List<LeagueAward>) {
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(contentAlignment = Alignment.BottomEnd) {
-                        ManagerAvatar(
-                            entry = award.entry,
-                            size = 54.dp,
-                            borderColor = accent,
-                            borderWidth = 2.dp
-                        )
-                        Text(text = award.emoji, fontSize = 18.sp)
-                    }
+                    AvatarWithBadge(
+                        entry = award.entry,
+                        size = 54.dp,
+                        ringColor = accent,
+                        badgeIcon = badgeIcon,
+                        badgeTint = accent
+                    )
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -2274,6 +2585,7 @@ private fun AwardsTab(awards: List<LeagueAward>) {
                         text = award.highlightValue,
                         fontWeight = FontWeight.ExtraBold,
                         color = accent,
+                        style = tabularTextStyle(),
                         fontSize = 15.sp
                     )
                 }

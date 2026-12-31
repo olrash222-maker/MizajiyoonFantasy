@@ -95,9 +95,15 @@ data class ScoutPlayer(
     val epNext: Double = 0.0,
     val ppg: Double,
     val selectedBy: String,
-    val status: String = "a"
+    val status: String = "a",
+    val teamId: Int = 0,
+    val smartRating: Double = 0.0,
+    val nextFixtureLabel: String = "",
+    val nextFixtureDifficulty: Int = 3,
+    val nextFixtureIsHome: Boolean = true,
+    val selectionReason: String = ""
 ) {
-    val scoutScore: Double get() = (epNext * 1.5) + form
+    val scoutScore: Double get() = if (smartRating > 0.0) smartRating else (epNext * 1.5) + form
 }
 
 data class SmartLineup(
@@ -108,7 +114,9 @@ data class SmartLineup(
     val captain: ScoutPlayer?,
     val viceCaptain: ScoutPlayer?,
     val totalCost: Double,
-    val bench: List<ScoutPlayer> = emptyList()
+    val bench: List<ScoutPlayer> = emptyList(),
+    val totalSquadCost: Double = totalCost,
+    val averageRating: Double = 0.0
 )
 
 data class LeagueConfig(
