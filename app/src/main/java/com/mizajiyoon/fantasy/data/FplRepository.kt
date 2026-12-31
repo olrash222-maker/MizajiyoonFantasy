@@ -81,7 +81,54 @@ class FplRepository(
 
         val teamMap = bootstrap.teams.associateBy { it.id }
         memoryTeamShortMap = bootstrap.teams.associate { it.id to it.shortName }
+
+        val targetEventId = nextEvent?.id ?: currentEvent?.id
+        val nextFixtureByTeam = mutableMapOf<Int, Triple<String, Int, Boolean>>()
+        if (targetEventId != null) {
+            try {
+                api.getFixtures()
+                    .filter { it.event == targetEventId }
+                    .forEach { f ->
+                        val homeShort = teamMap[f.teamH]?.shortName ?: "H"
+                        val awayShort = teamMap[f.teamA]?.shortName ?: "A"
+                        nextFixtureByTeam.putIfAbsent(
+                            f.teamH,
+                            Triple("$awayShort (H)", f.teamHDifficulty, true)
+                        )
+                        nextFixtureByTeam.putIfAbsent(
+                            f.teamA,
+                            Triple("$homeShort (A)", f.teamADifficulty, false)
+                        )
+                    }
+            } catch (_: Exception) {
+                // fallback gracefully if fixtures request fails
+            }
+        }
+
         val allPlayers = bootstrap.elements.map { p ->
+            val fx = nextFixtureByTeam[p.team]
+            val fxLabel = fx?.first.orEmpty()
+            val fxDiff = fx?.second ?: 3
+            val fxHome = fx?.third ?: true
+            val fdrBonus = when (fxDiff) {
+                1 -> 1.4
+                2 -> 0.9
+                3 -> 0.3
+                4 -> -0.5
+                else -> -1.0
+            }
+            val homeBonus = if (fxHome) 0.35 else 0.0
+            val rawScore = (p.epNextValue * 0.65) + (p.formValue * 0.45) + (p.ppgValue * 0.35) + fdrBonus + homeBonus
+            val smartRating = ((rawScore.coerceIn(1.0, 10.0) * 10.0).toInt() / 10.0)
+            val reason = buildList {
+                if (p.formValue >= 6.0) add("فورم ممتاز")
+                else if (p.formValue >= 4.0) add("فورم جيد")
+                if (p.epNextValue >= 6.0) add("توقع نقاط مرتفع")
+                if (fxDiff <= 2 && fxLabel.isNotEmpty()) add("مباراة سهلة")
+                else if (fxHome && fxLabel.isNotEmpty()) add("على أرضه")
+                if (isEmpty()) add("أداء مستقر وثابت")
+            }.joinToString(" + ")
+
             ScoutPlayer(
                 id = p.id,
                 name = playerNameAr(p.webName),
@@ -94,7 +141,13 @@ class FplRepository(
                 epNext = p.epNextValue,
                 ppg = p.ppgValue,
                 selectedBy = p.selectedByPercent,
-                status = p.status
+                status = p.status,
+                teamId = p.team,
+                smartRating = smartRating,
+                nextFixtureLabel = fxLabel,
+                nextFixtureDifficulty = fxDiff,
+                nextFixtureIsHome = fxHome,
+                selectionReason = reason
             )
         }
         memoryAllPlayersMap = allPlayers.associateBy { it.id }
@@ -104,7 +157,7 @@ class FplRepository(
             .mapNotNull { memoryAllPlayersMap[it.id] }
 
         val scoutPlayers = availablePlayers
-            .sortedWith(compareByDescending<ScoutPlayer> { it.form }.thenByDescending { it.totalPoints })
+            .sortedWith(compareByDescending<ScoutPlayer> { it.smartRating }.thenByDescending { it.totalPoints })
             .take(80)
 
         val smartLineup = buildSmartLineup(availablePlayers)
@@ -239,6 +292,14 @@ class FplRepository(
             }
         }
 
+        val benchCost = bench.sumOf { it.price }
+        val totalSquadCost = totalCost + benchCost
+        val averageRating = if (startingXi.isNotEmpty()) {
+            startingXi.map { it.scoutScore }.average()
+        } else {
+            0.0
+        }
+
         return SmartLineup(
             gk = gk,
             defenders = defs,
@@ -247,7 +308,9 @@ class FplRepository(
             captain = captains.getOrNull(0),
             viceCaptain = captains.getOrNull(1),
             totalCost = totalCost,
-            bench = bench
+            bench = bench,
+            totalSquadCost = totalSquadCost,
+            averageRating = averageRating
         )
     }
 
