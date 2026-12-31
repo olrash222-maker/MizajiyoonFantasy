@@ -316,6 +316,6 @@ class LeagueViewModel(
     }
 
     companion object {
-        private const val AUTO_REFRESH_INTERVAL_MS = 60_000L
+        private const val AUTO_REFRESH_INTERVAL_MS = 5 * 60_000L
     }
 }

@@ -376,6 +376,11 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                     }
 
                     else -> {
+                        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                            isRefreshing = state.isRefreshing,
+                            onRefresh = { viewModel.refresh(forceRefreshBootstrap = true) },
+                            modifier = Modifier.fillMaxSize()
+                        ) {
                         AnimatedContent(
                             targetState = selectedTab,
                             transitionSpec = {
@@ -422,6 +427,7 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                                     onSelectManager = viewModel::selectSquadManager
                                 )
                             }
+                        }
                         }
                     }
                 }
