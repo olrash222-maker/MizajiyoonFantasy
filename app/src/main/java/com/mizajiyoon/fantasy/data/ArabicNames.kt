@@ -107,7 +107,9 @@ private val PLAYER_NAMES_AR = mapOf(
     "vicario" to "فيكاريو",
     "areola" to "أريولا",
     "sánchez" to "سانشيز",
-    "sanchez" to "سانشيز"
+    "sanchez" to "سانشيز",
+    "groß" to "غروس",
+    "gross" to "غروس"
 )
 
 fun playerNameAr(webName: String): String {

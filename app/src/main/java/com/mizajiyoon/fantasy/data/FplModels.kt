@@ -107,7 +107,8 @@ data class SmartLineup(
     val forwards: List<ScoutPlayer>,
     val captain: ScoutPlayer?,
     val viceCaptain: ScoutPlayer?,
-    val totalCost: Double
+    val totalCost: Double,
+    val bench: List<ScoutPlayer> = emptyList()
 )
 
 data class LeagueConfig(
@@ -183,7 +184,8 @@ data class SquadPlayerPick(
     val isCaptain: Boolean,
     val isViceCaptain: Boolean,
     val livePoints: Int = 0,
-    val minutes: Int = 0
+    val minutes: Int = 0,
+    val liveStats: LiveStats = LiveStats()
 )
 
 data class EventLiveResponse(
@@ -197,7 +199,14 @@ data class LiveElement(
 
 data class LiveStats(
     @SerializedName("total_points") val totalPoints: Int = 0,
-    val minutes: Int = 0
+    val minutes: Int = 0,
+    @SerializedName("goals_scored") val goalsScored: Int = 0,
+    val assists: Int = 0,
+    @SerializedName("clean_sheets") val cleanSheets: Int = 0,
+    @SerializedName("yellow_cards") val yellowCards: Int = 0,
+    @SerializedName("red_cards") val redCards: Int = 0,
+    val bonus: Int = 0,
+    val saves: Int = 0
 )
 
 data class FplFixture(

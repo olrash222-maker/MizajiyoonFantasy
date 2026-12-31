@@ -72,6 +72,14 @@ fun FixturesSection(
         }
     }
 
+    val gwScrollState = rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(events, selectedEvent) {
+        val idx = events.indexOf(selectedEvent)
+        if (idx > 1) {
+            gwScrollState.animateScrollTo(((idx - 1) * 190).coerceAtLeast(0))
+        }
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -80,7 +88,7 @@ fun FixturesSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .horizontalScroll(gwScrollState),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             FilterChip(

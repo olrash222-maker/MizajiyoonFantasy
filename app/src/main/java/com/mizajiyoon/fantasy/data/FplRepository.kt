@@ -93,7 +93,8 @@ class FplRepository(
                 form = p.formValue,
                 epNext = p.epNextValue,
                 ppg = p.ppgValue,
-                selectedBy = p.selectedByPercent
+                selectedBy = p.selectedByPercent,
+                status = p.status
             )
         }
         memoryAllPlayersMap = allPlayers.associateBy { it.id }
@@ -217,6 +218,27 @@ class FplRepository(
         val captains = startingXi.sortedByDescending { it.scoutScore }
         val totalCost = startingXi.sumOf { it.price }
 
+        // Select 4 bench players: 1 backup GK + 3 value outfielders respecting max 3 per team
+        val bench = mutableListOf<ScoutPlayer>()
+        val benchGk = byPosition[1].orEmpty().firstOrNull {
+            it.id !in selectedIds && (teamCounts[it.teamShort] ?: 0) < maxPerTeam
+        }
+        if (benchGk != null) {
+            bench.add(benchGk)
+            selectedIds.add(benchGk.id)
+            teamCounts[benchGk.teamShort] = (teamCounts[benchGk.teamShort] ?: 0) + 1
+        }
+        val outfieldCandidates = (byPosition[2].orEmpty() + byPosition[3].orEmpty() + byPosition[4].orEmpty())
+            .sortedWith(compareBy<ScoutPlayer> { it.price }.thenByDescending { it.scoutScore })
+        for (candidate in outfieldCandidates) {
+            if (bench.size >= 4) break
+            if (candidate.id !in selectedIds && (teamCounts[candidate.teamShort] ?: 0) < maxPerTeam) {
+                bench.add(candidate)
+                selectedIds.add(candidate.id)
+                teamCounts[candidate.teamShort] = (teamCounts[candidate.teamShort] ?: 0) + 1
+            }
+        }
+
         return SmartLineup(
             gk = gk,
             defenders = defs,
@@ -224,7 +246,8 @@ class FplRepository(
             forwards = fwds,
             captain = captains.getOrNull(0),
             viceCaptain = captains.getOrNull(1),
-            totalCost = totalCost
+            totalCost = totalCost,
+            bench = bench
         )
     }
 
@@ -337,7 +360,8 @@ class FplRepository(
                 form = p.formValue,
                 epNext = p.epNextValue,
                 ppg = p.ppgValue,
-                selectedBy = p.selectedByPercent
+                selectedBy = p.selectedByPercent,
+                status = p.status
             )
         }
     }
@@ -367,7 +391,8 @@ class FplRepository(
                 isCaptain = pick.isCaptain,
                 isViceCaptain = pick.isViceCaptain,
                 livePoints = live?.totalPoints ?: 0,
-                minutes = live?.minutes ?: 0
+                minutes = live?.minutes ?: 0,
+                liveStats = live ?: LiveStats()
             )
         }.sortedBy { it.position }
 

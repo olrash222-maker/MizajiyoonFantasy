@@ -14,7 +14,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -140,6 +142,12 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
     var showAdminDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
     var adminTapCount by remember { mutableIntStateOf(0) }
+    var showSplash by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(1350L)
+        showSplash = false
+    }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
     androidx.compose.runtime.DisposableEffect(lifecycleOwner, viewModel) {
@@ -200,7 +208,7 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                             )
                             Text(
                                 text = when {
-                                    state.hasLiveMatch -> "🔴 مباشر الآن • تحديث تلقائي كل دقيقة"
+                                    state.hasLiveMatch -> "🔴 مباشر الآن"
                                     state.lastUpdatedMillis > 0L -> {
                                         val timeText = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
                                             .format(java.util.Date(state.lastUpdatedMillis))
@@ -443,6 +451,11 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
             }
         }
     }
+
+    MizajiyoonSplashOverlay(
+        visible = showSplash,
+        isLive = state.hasLiveMatch
+    )
 
     if (showAddManagerDialog) {
         AddManagerDialog(onDismiss = { showAddManagerDialog = false })
@@ -794,7 +807,7 @@ private fun AdminPanelDialog(
                     // معاينة حية للإعلان وتوصية الكابتن
                     Card(
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                            containerColor = VibrantEmerald.copy(alpha = 0.14f)
                         ),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -807,19 +820,19 @@ private fun AdminPanelDialog(
                                 text = "معاينة حية للواجهة:",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = VibrantEmerald
                             )
                             Text(
                                 text = announcement.ifBlank { "لا يوجد إعلان حالياً" },
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             if (captainNote.isNotBlank()) {
                                 Text(
                                     text = "توصية الكابتن: $captainNote",
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -847,42 +860,6 @@ private fun AdminPanelDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Text(
-                        text = "تغيير رمز PIN (اختياري):",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedTextField(
-                        value = newPin,
-                        onValueChange = {
-                            newPin = it
-                            newPinError = null
-                        },
-                        label = { Text("الرمز الجديد (4 خانات على الأقل)") },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        isError = newPinError != null,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (newPin.isNotBlank()) {
-                        OutlinedTextField(
-                            value = confirmPin,
-                            onValueChange = {
-                                confirmPin = it
-                                newPinError = null
-                            },
-                            label = { Text("تأكيد الرمز الجديد") },
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            isError = newPinError != null,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    newPinError?.let {
-                        Text(it, color = ElectricCoral, fontSize = 12.sp)
-                    }
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -900,45 +877,20 @@ private fun AdminPanelDialog(
                                 announcement = config.announcement
                                 captainNote = config.adminCaptainNote
                                 whatsappInvite = config.whatsappInvite
-                                newPin = ""
-                                confirmPin = ""
-                                newPinError = null
                             }
                         ) {
                             Text("استرجاع المحفوظ", fontSize = 13.sp)
                         }
                     }
 
-                    Text(
-                        text = "🔐 يتم تشفير الرمز الجديد تلقائياً بـ SHA-256 عند الحفظ.",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
                     Spacer(modifier = Modifier.height(8.dp))
                     Button(
                         onClick = {
-                            val trimmedPin = newPin.trim()
-                            if (trimmedPin.isNotEmpty()) {
-                                if (trimmedPin.length < 4) {
-                                    newPinError = "يجب أن يكون الرمز 4 خانات على الأقل"
-                                    return@Button
-                                }
-                                if (trimmedPin != confirmPin.trim()) {
-                                    newPinError = "تأكيد الرمز غير مطابق"
-                                    return@Button
-                                }
-                            }
-                            val finalPin = if (trimmedPin.isNotEmpty()) {
-                                hashPinSha256(trimmedPin)
-                            } else {
-                                config.adminPin
-                            }
                             onPublish(
                                 announcement.trim(),
                                 captainNote.trim(),
                                 whatsappInvite.trim(),
-                                finalPin
+                                config.adminPin
                             )
                             onDismiss()
                         },
@@ -1245,7 +1197,7 @@ private fun StandingRow(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (gap == 0) "المتصدر ⭐" else "-$gap ن",
+                    text = if (gap == 0) "المتصدر ⭐" else "فارق $gap ن",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (gap == 0) SunnyGold else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1564,31 +1516,143 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(Color(0xFF00A86B), Color(0xFF007A4D))
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    // Realistic football pitch markings & mowed grass stripes
+                    androidx.compose.foundation.Canvas(
+                        modifier = Modifier.matchParentSize()
+                    ) {
+                        val stripeCount = 8
+                        val stripeHeight = size.height / stripeCount
+                        for (i in 0 until stripeCount) {
+                            drawRect(
+                                color = if (i % 2 == 0) Color(0xFF009960) else Color(0xFF008754),
+                                topLeft = androidx.compose.ui.geometry.Offset(0f, i * stripeHeight),
+                                size = androidx.compose.ui.geometry.Size(size.width, stripeHeight)
                             )
+                        }
+                        val lineColor = Color.White.copy(alpha = 0.28f)
+                        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f)
+                        // Outer pitch frame
+                        drawRect(
+                            color = lineColor,
+                            topLeft = androidx.compose.ui.geometry.Offset(18f, 18f),
+                            size = androidx.compose.ui.geometry.Size(size.width - 36f, size.height - 36f),
+                            style = stroke
                         )
-                        .padding(vertical = 18.dp, horizontal = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "تشكيلة الجولة الذكية (3-4-3) • التكلفة: \u200E£${String.format(Locale.US, "%.1f", lineup.totalCost)}m\u200E",
-                        color = SunnyGold,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
-
-                    lineup.gk?.let {
-                        PitchRow(listOf(it), lineup.captain?.id, lineup.viceCaptain?.id)
+                        // Halfway line
+                        drawLine(
+                            color = lineColor,
+                            start = androidx.compose.ui.geometry.Offset(18f, size.height / 2f),
+                            end = androidx.compose.ui.geometry.Offset(size.width - 18f, size.height / 2f),
+                            strokeWidth = 3f
+                        )
+                        // Center circle
+                        drawCircle(
+                            color = lineColor,
+                            radius = size.width * 0.14f,
+                            center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f),
+                            style = stroke
+                        )
+                        // Top penalty box
+                        val boxW = size.width * 0.44f
+                        val boxH = size.height * 0.12f
+                        drawRect(
+                            color = lineColor,
+                            topLeft = androidx.compose.ui.geometry.Offset((size.width - boxW) / 2f, 18f),
+                            size = androidx.compose.ui.geometry.Size(boxW, boxH),
+                            style = stroke
+                        )
+                        // Bottom penalty box
+                        drawRect(
+                            color = lineColor,
+                            topLeft = androidx.compose.ui.geometry.Offset((size.width - boxW) / 2f, size.height - 18f - boxH),
+                            size = androidx.compose.ui.geometry.Size(boxW, boxH),
+                            style = stroke
+                        )
                     }
-                    PitchRow(lineup.defenders, lineup.captain?.id, lineup.viceCaptain?.id)
-                    PitchRow(lineup.midfielders, lineup.captain?.id, lineup.viceCaptain?.id)
-                    PitchRow(lineup.forwards, lineup.captain?.id, lineup.viceCaptain?.id)
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 18.dp, horizontal = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        val totalEp = (listOfNotNull(lineup.gk) + lineup.defenders + lineup.midfielders + lineup.forwards)
+                            .sumOf { it.epNext }
+                        Text(
+                            text = "تشكيلة الجولة الذكية (3-4-3) • \u200E£${String.format(Locale.US, "%.1f", lineup.totalCost)}m\u200E • توقع ${String.format(Locale.US, "%.1f", totalEp)} ن",
+                            color = SunnyGold,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+
+                        lineup.gk?.let {
+                            PitchRow(listOf(it), lineup.captain?.id, lineup.viceCaptain?.id)
+                        }
+                        PitchRow(lineup.defenders, lineup.captain?.id, lineup.viceCaptain?.id)
+                        PitchRow(lineup.midfielders, lineup.captain?.id, lineup.viceCaptain?.id)
+                        PitchRow(lineup.forwards, lineup.captain?.id, lineup.viceCaptain?.id)
+                    }
+                }
+            }
+        }
+
+        if (lineup.bench.isNotEmpty()) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "الدكة (الاحتياط المقترح) 🪑",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            lineup.bench.forEach { player ->
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(VibrantEmerald.copy(alpha = 0.08f))
+                                        .padding(vertical = 8.dp, horizontal = 4.dp)
+                                ) {
+                                    JerseyIcon(
+                                        teamShort = player.teamShort,
+                                        isGoalkeeper = player.positionType == 1,
+                                        size = 38.dp
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = player.name,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "£${player.price}m",
+                                        fontSize = 10.sp,
+                                        color = VibrantEmerald,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1603,25 +1667,29 @@ private fun PitchRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
         players.forEach { player ->
             val isCaptain = player.id == captainId
             val isVice = player.id == viceId
+            val cardModifier = if (players.size == 1) {
+                Modifier.width(88.dp)
+            } else {
+                Modifier.weight(1f)
+            }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .width(80.dp)
+                modifier = cardModifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.16f))
+                    .background(Color.Black.copy(alpha = 0.22f))
                     .padding(vertical = 8.dp, horizontal = 4.dp)
             ) {
                 Box(contentAlignment = Alignment.TopEnd) {
                     JerseyIcon(
                         teamShort = player.teamShort,
                         isGoalkeeper = player.positionType == 1,
-                        size = 44.dp
+                        size = 42.dp
                     )
                     if (isCaptain || isVice) {
                         Box(
@@ -1779,12 +1847,45 @@ private fun CompareTab(
     onSelectFirst: (StandingEntry) -> Unit,
     onSelectSecond: (StandingEntry) -> Unit
 ) {
+    val context = LocalContext.current
+
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { ManagerSelector("الفريق الأول", first, standings, onSelectFirst) }
-        item { ManagerSelector("الفريق الثاني", second, standings, onSelectSecond) }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    ManagerSelector("الأول", first, standings, onSelectFirst)
+                }
+                IconButton(
+                    onClick = {
+                        if (first != null && second != null) {
+                            val prevFirst = first
+                            onSelectFirst(second)
+                            onSelectSecond(prevFirst)
+                        }
+                    },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(VibrantEmerald.copy(alpha = 0.14f))
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.CompareArrows,
+                        contentDescription = "تبديل",
+                        tint = VibrantEmerald
+                    )
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    ManagerSelector("الثاني", second, standings, onSelectSecond)
+                }
+            }
+        }
 
         if (first != null && second != null) {
             item {
@@ -1796,7 +1897,7 @@ private fun CompareTab(
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1813,6 +1914,13 @@ private fun CompareTab(
                                     text = first.playerName.split(" ").firstOrNull() ?: first.entryName,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = first.entryName,
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -1848,41 +1956,113 @@ private fun CompareTab(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                                Text(
+                                    text = second.entryName,
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
 
                         CompareBarRow("إجمالي النقاط", first.total, second.total)
                         CompareBarRow("نقاط الجولة", first.eventTotal, second.eventTotal)
 
+                        // Rank Row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text("#${first.rank}", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = VibrantEmerald)
                             Text("الترتيب العام", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("#${second.rank}", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = RoyalPurple)
                         }
 
+                        // Rank Delta Row
+                        val deltaText: (Int) -> Pair<String, Color> = { d ->
+                            when {
+                                d > 0 -> "▲ +$d" to VibrantEmerald
+                                d < 0 -> "▼ $d" to ElectricCoral
+                                else -> "—" to MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        }
+                        val firstDelta = deltaText(first.rankDelta)
+                        val secondDelta = deltaText(second.rankDelta)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(firstDelta.first, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = firstDelta.second)
+                            Text("حركة الترتيب", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(secondDelta.first, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = secondDelta.second)
+                        }
+
                         val diff = first.total - second.total
                         val summary = when {
-                            diff > 0 -> "${first.entryName} متفوق بفارق +$diff نقطة"
-                            diff < 0 -> "${second.entryName} متفوق بفارق +${-diff} نقطة"
-                            else -> "تعادل تام!"
+                            diff > 0 -> "${first.entryName} متفوق إجمالاً بفارق $diff نقطة 🏆"
+                            diff < 0 -> "${second.entryName} متفوق إجمالاً بفارق ${-diff} نقطة 🏆"
+                            else -> "تعادل تام في الإجمالي! 🤝"
                         }
+                        val gwDiff = first.eventTotal - second.eventTotal
+                        val gwSummary = when {
+                            gwDiff > 0 -> "الأفضل هذه الجولة: ${first.entryName} (+$gwDiff ن)"
+                            gwDiff < 0 -> "الأفضل هذه الجولة: ${second.entryName} (+${-gwDiff} ن)"
+                            else -> "تعادل في نقاط هذه الجولة"
+                        }
+
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .background(VibrantEmerald.copy(alpha = 0.12f))
                                 .padding(12.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = summary,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center
-                            )
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = summary,
+                                    color = VibrantEmerald,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    fontSize = 14.sp
+                                )
+                                Text(
+                                    text = gwSummary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 12.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+
+                        Button(
+                            onClick = {
+                                val shareText = buildString {
+                                    appendLine("⚔️ مقارنة فانتازي المزاجيين 1v1")
+                                    appendLine("${first.entryName} (#${first.rank}) VS ${second.entryName} (#${second.rank})")
+                                    appendLine("• الإجمالي: ${first.total} - ${second.total}")
+                                    appendLine("• الجولة: ${first.eventTotal} - ${second.eventTotal}")
+                                    appendLine("🏆 $summary")
+                                    appendLine("🔥 $gwSummary")
+                                }
+                                val sendIntent = Intent().apply {
+                                    action = Intent.ACTION_SEND
+                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                    type = "text/plain"
+                                }
+                                context.startActivity(Intent.createChooser(sendIntent, "مشاركة المقارنة"))
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("مشاركة المقارنة للواتساب 📤", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -2180,3 +2360,133 @@ private fun formatDeadlineCountdown(iso: String): String {
     val minutes = totalMinutes % 60
     return "فاضل: $days يوم • $hours ساعة • $minutes دقيقة"
 }
+
+@Composable
+private fun MizajiyoonSplashOverlay(
+    visible: Boolean,
+    isLive: Boolean
+) {
+    val taglines = remember {
+        listOf(
+            "جهّز كابتنك.. الجولة مولعة! 🔥",
+            "التحميل جاري.. لا تتنكب في الديدلاين 😅",
+            "دوري المزاجيين.. حيث يصنع الكابتن الفارق ⚽",
+            "الترتيب يتحدث.. شوف موقعك الآن 🏆"
+        )
+    }
+    val tagline = remember { taglines.random() }
+    var animateIn by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        animateIn = true
+    }
+
+    val logoScale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (animateIn) 1f else 0.72f,
+        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        label = "splash_logo_scale"
+    )
+    val logoAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (animateIn) 1f else 0f,
+        animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
+        label = "splash_logo_alpha"
+    )
+
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        exit = fadeOut(animationSpec = tween(durationMillis = 380))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color(0xFF064E3B), Color(0xFF007A4D), Color(0xFF022C22))
+                    )
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            // Subtle night-pitch center circle and halfway line
+            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                val lineColor = Color.White.copy(alpha = 0.08f)
+                drawLine(
+                    color = lineColor,
+                    start = androidx.compose.ui.geometry.Offset(0f, size.height / 2f),
+                    end = androidx.compose.ui.geometry.Offset(size.width, size.height / 2f),
+                    strokeWidth = 4f
+                )
+                drawCircle(
+                    color = lineColor,
+                    radius = size.width * 0.28f,
+                    center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f)
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier
+                    .padding(horizontal = 24.dp)
+                    .graphicsLayer(
+                        scaleX = logoScale,
+                        scaleY = logoScale,
+                        alpha = logoAlpha
+                    )
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(116.dp)
+                        .clip(CircleShape)
+                        .background(SunnyGold.copy(alpha = 0.16f))
+                        .border(BorderStroke(3.dp, SunnyGold), CircleShape)
+                        .padding(8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.league_logo),
+                        contentDescription = "شعار فانتازي المزاجيين",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                    )
+                }
+
+                Text(
+                    text = "فانتازي المزاجيين",
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White
+                )
+
+                Text(
+                    text = tagline,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = SunnyGold,
+                    textAlign = TextAlign.Center
+                )
+
+                if (isLive) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(ElectricCoral.copy(alpha = 0.22f))
+                            .border(BorderStroke(1.dp, ElectricCoral), RoundedCornerShape(50))
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "🔴 جولة مباشرة الآن",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
