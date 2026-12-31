@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Flight
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
@@ -226,14 +228,33 @@ private fun FixtureMatchCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     JerseyIcon(teamShort = fixture.homeShort, size = 30.dp)
-                    Text(
-                        text = teamNameAr(fixture.homeShort),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Column {
+                        Text(
+                            text = teamNameAr(fixture.homeShort),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            androidx.compose.material3.Icon(
+                                imageVector = Icons.Filled.Home,
+                                contentDescription = null,
+                                tint = VibrantEmerald,
+                                modifier = Modifier.size(10.dp)
+                            )
+                            Text(
+                                text = "أرضه (H)",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = VibrantEmerald
+                            )
+                        }
+                    }
                 }
 
                 // Score or VS
@@ -273,14 +294,33 @@ private fun FixtureMatchCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
-                    Text(
-                        text = teamNameAr(fixture.awayShort),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = teamNameAr(fixture.awayShort),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = "خارج (A)",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = SkyBlue
+                            )
+                            androidx.compose.material3.Icon(
+                                imageVector = Icons.Filled.Flight,
+                                contentDescription = null,
+                                tint = SkyBlue,
+                                modifier = Modifier.size(10.dp)
+                            )
+                        }
+                    }
                     JerseyIcon(teamShort = fixture.awayShort, size = 30.dp)
                 }
             }

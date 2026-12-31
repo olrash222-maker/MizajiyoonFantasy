@@ -67,7 +67,10 @@ data class FplPlayer(
     @SerializedName("ep_next") val epNext: String = "0.0",
     @SerializedName("points_per_game") val pointsPerGame: String,
     @SerializedName("selected_by_percent") val selectedByPercent: String,
-    val status: String
+    val status: String,
+    @SerializedName("chance_of_playing_next_round") val chanceOfPlayingNextRound: Int? = null,
+    val news: String = "",
+    @SerializedName("yellow_cards") val yellowCards: Int = 0
 ) {
     val price: Double get() = nowCost / 10.0
     val formValue: Double get() = form.toDoubleOrNull() ?: 0.0
@@ -101,7 +104,10 @@ data class ScoutPlayer(
     val nextFixtureLabel: String = "",
     val nextFixtureDifficulty: Int = 3,
     val nextFixtureIsHome: Boolean = true,
-    val selectionReason: String = ""
+    val selectionReason: String = "",
+    val chanceOfPlaying: Int? = null,
+    val news: String = "",
+    val seasonYellowCards: Int = 0
 ) {
     val scoutScore: Double get() = if (smartRating > 0.0) smartRating else (epNext * 1.5) + form
 }

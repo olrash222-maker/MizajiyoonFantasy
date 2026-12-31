@@ -751,12 +751,13 @@ private fun PlayerDetailsSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val p = pick.player
     val liveTotal = pick.livePoints * pick.multiplier.coerceAtLeast(1)
+    val chanceSuffix = p.chanceOfPlaying?.let { " ($it%)" }.orEmpty()
     val statusInfo = when (p.status) {
-        "a" -> "متاح للعب " to VibrantEmerald
-        "d" -> "مشكوك في مشاركته " to SunnyGold
-        "i" -> "مصاب " to ElectricCoral
-        "s" -> "موقوف " to ElectricCoral
-        else -> "غير متاح" to ElectricCoral
+        "a" -> "متاح للعب" to AppColors.EmeraldPositive
+        "d" -> "مشكوك$chanceSuffix" to AppColors.GoldAchievement
+        "i" -> "مصاب$chanceSuffix" to AppColors.CoralError
+        "s" -> "موقوف" to AppColors.CoralError
+        else -> "غير متاح" to AppColors.CoralError
     }
 
     ModalBottomSheet(

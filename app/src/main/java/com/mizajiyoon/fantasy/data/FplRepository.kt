@@ -147,7 +147,10 @@ class FplRepository(
                 nextFixtureLabel = fxLabel,
                 nextFixtureDifficulty = fxDiff,
                 nextFixtureIsHome = fxHome,
-                selectionReason = reason
+                selectionReason = reason,
+                chanceOfPlaying = p.chanceOfPlayingNextRound,
+                news = p.news,
+                seasonYellowCards = p.yellowCards
             )
         }
         memoryAllPlayersMap = allPlayers.associateBy { it.id }

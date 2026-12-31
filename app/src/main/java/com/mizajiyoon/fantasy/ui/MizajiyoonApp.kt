@@ -30,6 +30,12 @@ import com.mizajiyoon.fantasy.ui.components.tabularTextStyle
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import com.mizajiyoon.fantasy.data.teamNameAr
+import com.mizajiyoon.fantasy.ui.components.shareBitmapAsPng
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -1911,89 +1917,98 @@ private fun PitchRow(
                 else -> SunnyGold
             }
             val cardModifier = if (players.size == 1) {
-                Modifier.width(94.dp)
+                Modifier.width(86.dp)
             } else {
                 Modifier.weight(1f)
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = cardModifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black.copy(alpha = 0.28f))
                     .clickable { onPlayerClick(player) }
-                    .padding(vertical = 5.dp, horizontal = 3.dp)
+                    .padding(horizontal = 2.dp, vertical = 2.dp)
             ) {
                 Box(contentAlignment = Alignment.TopEnd) {
                     JerseyIcon(
                         teamShort = player.teamShort,
                         isGoalkeeper = player.positionType == 1,
-                        size = 32.dp
+                        size = 38.dp
                     )
                     if (isCaptain || isVice) {
                         Box(
                             modifier = Modifier
-                                .size(15.dp)
+                                .size(16.dp)
                                 .clip(CircleShape)
-                                .background(if (isCaptain) SunnyGold else SkyBlue),
+                                .background(if (isCaptain) AppColors.GoldAchievement else SkyBlue)
+                                .border(BorderStroke(1.dp, Color.Black.copy(alpha = 0.35f)), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = if (isCaptain) "C" else "V",
-                                fontSize = 8.sp,
+                                fontSize = 8.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color.Black
+                                color = Color.Black,
+                                lineHeight = 9.sp
+                            )
+                        }
+                    }
+                    if (player.smartRating > 0.0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(AppColors.GoldAchievement)
+                                .padding(horizontal = 3.dp, vertical = 1.dp)
+                        ) {
+                            Text(
+                                text = formatEnDecimal(player.smartRating, 1),
+                                color = Color.Black,
+                                fontSize = 7.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                style = tabularTextStyle()
                             )
                         }
                     }
                 }
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = player.name,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = "\u200E£${player.price}m\u200E",
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 8.5.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                if (player.nextFixtureLabel.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .padding(top = 1.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(fxColor.copy(alpha = 0.24f))
-                            .padding(horizontal = 4.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            text = player.nextFixtureLabel,
-                            color = fxColor,
-                            fontSize = 7.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .padding(horizontal = 3.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = player.name,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
                 }
-                if (player.smartRating > 0.0) {
-                    Box(
-                        modifier = Modifier
-                            .padding(top = 2.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(SunnyGold)
-                            .padding(horizontal = 5.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            text = " ${String.format(Locale.US, "%.1f", player.smartRating)}",
-                            color = Color.Black,
-                            fontSize = 8.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp))
+                        .background(fxColor.copy(alpha = 0.85f))
+                        .padding(horizontal = 2.dp, vertical = 1.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (player.nextFixtureLabel.isNotEmpty()) {
+                            "\u200E£${player.price} • ${player.nextFixtureLabel}\u200E"
+                        } else {
+                            "\u200E£${player.price}m\u200E"
+                        },
+                        color = Color.Black,
+                        fontSize = 7.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = tabularTextStyle()
+                    )
                 }
             }
         }
@@ -2283,6 +2298,8 @@ private fun CompareTab(
     onSelectSecond: (StandingEntry) -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val graphicsLayer = rememberGraphicsLayer()
 
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
@@ -2328,7 +2345,14 @@ private fun CompareTab(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .drawWithContent {
+                            graphicsLayer.record {
+                                this@drawWithContent.drawContent()
+                            }
+                            drawLayer(graphicsLayer)
+                        }
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
@@ -2476,31 +2500,28 @@ private fun CompareTab(
                                 )
                             }
                         }
-
-                        Button(
-                            onClick = {
-                                val shareText = buildString {
-                                    appendLine(" مقارنة فانتازي المزاجيين 1v1")
-                                    appendLine("${first.entryName} (#${first.rank}) VS ${second.entryName} (#${second.rank})")
-                                    appendLine("• الإجمالي: ${first.total} - ${second.total}")
-                                    appendLine("• الجولة: ${first.eventTotal} - ${second.eventTotal}")
-                                    appendLine(" $summary")
-                                    appendLine(" $gwSummary")
-                                }
-                                val sendIntent = Intent().apply {
-                                    action = Intent.ACTION_SEND
-                                    putExtra(Intent.EXTRA_TEXT, shareText)
-                                    type = "text/plain"
-                                }
-                                context.startActivity(Intent.createChooser(sendIntent, "مشاركة المقارنة"))
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("مشاركة المقارنة للواتساب ", fontWeight = FontWeight.Bold)
-                        }
                     }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = {
+                        scope.launch {
+                            val bitmap = graphicsLayer.toImageBitmap()
+                            shareBitmapAsPng(
+                                context = context,
+                                imageBitmap = bitmap,
+                                fileName = "mizajiyoon_1v1.png",
+                                chooserTitle = "مشاركة صورة المقارنة"
+                            )
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = AppColors.EmeraldPositive),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                ) {
+                    Text("مشاركة المقارنة كصورة للواتساب", fontWeight = FontWeight.Bold)
                 }
             }
         }

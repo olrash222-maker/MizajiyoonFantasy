@@ -146,6 +146,7 @@ private fun transliterateToArabic(input: String): String {
                     'a', 'á', 'à', 'â', 'ã', 'ä', 'å' -> result.append('ا')
                     'b' -> result.append('ب')
                     'c', 'ç' -> result.append(if (i + 1 < s.length && s[i + 1] in "eiy") 'س' else 'ك')
+                    'ć', 'č' -> result.append("تش")
                     'd' -> result.append('د')
                     'e', 'é', 'è', 'ê', 'ë' -> if (i > 0 && i == s.length - 1) Unit else result.append('ي')
                     'f' -> result.append('ف')
