@@ -759,11 +759,18 @@ private fun PlayerDetailsSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(bottom = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Header
+            val stats = pick.liveStats
+            val playedBadge = when {
+                pick.minutes > 0 -> "شارك ${pick.minutes} د ✅" to VibrantEmerald
+                pick.position > 11 -> "دكة (احتياط) 🪑" to SunnyGold
+                else -> "دكة / لم يشارك 🪑" to ElectricCoral
+            }
+
+            // Hero Header with Jersey + Name + Large GW Points Badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -771,7 +778,7 @@ private fun PlayerDetailsSheet(
                 JerseyIcon(
                     teamShort = p.teamShort,
                     isGoalkeeper = p.positionType == 1,
-                    size = 56.dp
+                    size = 54.dp
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -789,120 +796,143 @@ private fun PlayerDetailsSheet(
                         )
                         if (pick.isCaptain) {
                             Text(
-                                text = "كابتن (×${pick.multiplier})",
+                                text = "C×${pick.multiplier}",
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = SunnyGold
                             )
                         } else if (pick.isViceCaptain) {
                             Text(
-                                text = "نائب",
+                                text = "V",
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = SkyBlue
                             )
                         }
                     }
                     Text(
-                        text = "${teamNameAr(p.teamShort)} • ${p.positionLabel}",
-                        fontSize = 13.sp,
+                        text = "${teamNameAr(p.teamShort)} • ${p.positionLabel} • الموسم ${p.totalPoints} ن",
+                        fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(VibrantEmerald.copy(alpha = 0.14f))
+                        .border(BorderStroke(1.5.dp, VibrantEmerald), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = statusInfo.first,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = statusInfo.second
+                        text = if (pick.minutes > 0) "$liveTotal ن" else "—",
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 20.sp,
+                        color = VibrantEmerald
                     )
                 }
             }
 
-            // Match status badge (Starter / Bench / Did not play)
-            val stats = pick.liveStats
-            val playedBadge = when {
-                pick.minutes > 0 -> "شارك ${pick.minutes} دقيقة ✅" to VibrantEmerald
-                pick.position > 11 -> "دكة (احتياط) • لم يشارك 🪑" to SunnyGold
-                else -> "دكة / لم يشارك حتى الآن ⏳" to ElectricCoral
-            }
-            Card(
-                colors = CardDefaults.cardColors(containerColor = playedBadge.second.copy(alpha = 0.14f)),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
+            // Compact side-by-side status pills
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = playedBadge.first,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = playedBadge.second,
-                    textAlign = TextAlign.Center,
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp)
-                )
-            }
-
-            // Stats grid 1
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                MiniMetricBox(
-                    label = "نقاط الجولة",
-                    value = if (pick.minutes > 0) "$liveTotal" else "لم يلعب",
-                    accent = if (liveTotal > 0) VibrantEmerald else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
-                MiniMetricBox(
-                    label = "الدقائق",
-                    value = "${pick.minutes}'",
-                    accent = SkyBlue,
-                    modifier = Modifier.weight(1f)
-                )
-                MiniMetricBox(
-                    label = "إجمالي الموسم",
-                    value = "${p.totalPoints}",
-                    accent = SunnyGold,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            // Current Gameweek Match Stats
-            Text(
-                text = "إحصاءات مباراة الجولة",
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                MiniMetricBox("أهداف ⚽", "${stats.goalsScored}", VibrantEmerald, Modifier.weight(1f))
-                MiniMetricBox("أسيست 🅰️", "${stats.assists}", SkyBlue, Modifier.weight(1f))
-                MiniMetricBox("بونص ⭐", "${stats.bonus}", SunnyGold, Modifier.weight(1f))
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                MiniMetricBox("كلين شيت", "${stats.cleanSheets}", VibrantEmerald, Modifier.weight(1f))
-                MiniMetricBox("بطاقات", "${stats.yellowCards}🟨 ${stats.redCards}🟥", ElectricCoral, Modifier.weight(1f))
-                if (p.positionType == 1) {
-                    MiniMetricBox("تصديات", "${stats.saves}", SkyBlue, Modifier.weight(1f))
-                } else {
-                    MiniMetricBox("السعر", "£${p.price}m", VibrantEmerald, Modifier.weight(1f))
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .background(statusInfo.second.copy(alpha = 0.14f))
+                        .padding(vertical = 6.dp, horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = statusInfo.first,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = statusInfo.second,
+                        maxLines = 1
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .background(playedBadge.second.copy(alpha = 0.14f))
+                        .padding(vertical = 6.dp, horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = playedBadge.first,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = playedBadge.second,
+                        maxLines = 1
+                    )
                 }
             }
 
-            // Season summary row
+            // Single grouped card for Current Gameweek Match Stats
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "إحصاءات مباراة الجولة",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (pick.minutes > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            MiniMetricBox("أهداف ⚽", "${stats.goalsScored}", VibrantEmerald, Modifier.weight(1f))
+                            MiniMetricBox("أسيست 🅰️", "${stats.assists}", SkyBlue, Modifier.weight(1f))
+                            MiniMetricBox("بونص ⭐", "${stats.bonus}", SunnyGold, Modifier.weight(1f))
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            MiniMetricBox("دقائق", "${pick.minutes}'", SkyBlue, Modifier.weight(1f))
+                            MiniMetricBox("بطاقات", "${stats.yellowCards} 🟨 • ${stats.redCards} 🟥", ElectricCoral, Modifier.weight(1f))
+                            MiniMetricBox(
+                                if (p.positionType == 1) "تصديات" else "كلين شيت",
+                                if (p.positionType == 1) "${stats.saves}" else "${stats.cleanSheets}",
+                                VibrantEmerald,
+                                Modifier.weight(1f)
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = "لا توجد إحصاءات مشاركة في هذه الجولة",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+
+            // Compact 3-column market row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                MiniMetricBox("السعر", "£${p.price}m", VibrantEmerald, Modifier.weight(1f))
                 MiniMetricBox("الفورم", "${p.form}", SkyBlue, Modifier.weight(1f))
-                MiniMetricBox("التوقع", "${p.epNext}", SunnyGold, Modifier.weight(1f))
-                MiniMetricBox("الملكية", "${p.selectedBy}%", VibrantEmerald, Modifier.weight(1f))
+                MiniMetricBox("الملكية", "${p.selectedBy}%", SunnyGold, Modifier.weight(1f))
             }
         }
     }

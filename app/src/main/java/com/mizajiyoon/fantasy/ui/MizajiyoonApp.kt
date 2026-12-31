@@ -1574,8 +1574,8 @@ private fun SmartLineupPitchView(lineup: SmartLineup, captainNote: String) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 18.dp, horizontal = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                            .padding(vertical = 12.dp, horizontal = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         val totalEp = (listOfNotNull(lineup.gk) + lineup.defenders + lineup.midfielders + lineup.forwards)
@@ -1674,54 +1674,60 @@ private fun PitchRow(
             val isCaptain = player.id == captainId
             val isVice = player.id == viceId
             val cardModifier = if (players.size == 1) {
-                Modifier.width(88.dp)
+                Modifier.width(92.dp)
             } else {
                 Modifier.weight(1f)
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = cardModifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.Black.copy(alpha = 0.22f))
-                    .padding(vertical = 8.dp, horizontal = 4.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.Black.copy(alpha = 0.24f))
+                    .padding(vertical = 5.dp, horizontal = 3.dp)
             ) {
                 Box(contentAlignment = Alignment.TopEnd) {
                     JerseyIcon(
                         teamShort = player.teamShort,
                         isGoalkeeper = player.positionType == 1,
-                        size = 42.dp
+                        size = 34.dp
                     )
                     if (isCaptain || isVice) {
                         Box(
                             modifier = Modifier
-                                .size(16.dp)
+                                .size(15.dp)
                                 .clip(CircleShape)
                                 .background(if (isCaptain) SunnyGold else SkyBlue),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = if (isCaptain) "C" else "V",
-                                fontSize = 9.sp,
+                                fontSize = 8.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.Black
                             )
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = player.name,
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
                 Text(
+                    text = "\u200E£${player.price}m\u200E",
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
                     text = "توقع ${player.epNext} ن",
                     color = SunnyGold,
-                    fontSize = 10.sp,
+                    fontSize = 9.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -2150,22 +2156,80 @@ private fun ManagerSelector(
 
 @Composable
 private fun AwardsTab(awards: List<LeagueAward>) {
+    val context = LocalContext.current
+
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(awards) { award ->
-            val gradient = when (award.title) {
-                "ملك الجولة" -> listOf(SunnyGold.copy(alpha = 0.25f), MaterialTheme.colorScheme.surface)
-                "المنحوس" -> listOf(ElectricCoral.copy(alpha = 0.18f), MaterialTheme.colorScheme.surface)
-                "الصاروخ الصاعد" -> listOf(VibrantEmerald.copy(alpha = 0.20f), MaterialTheme.colorScheme.surface)
-                "السقوط الحر" -> listOf(SkyBlue.copy(alpha = 0.18f), MaterialTheme.colorScheme.surface)
-                else -> listOf(RoyalPurple.copy(alpha = 0.18f), MaterialTheme.colorScheme.surface)
+        if (awards.isNotEmpty()) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, VibrantEmerald.copy(alpha = 0.25f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text(
+                                text = "جوائز الجولة 🏆",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "${awards.size} ألقاب مميزة في الدوري",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                val text = buildString {
+                                    appendLine("🏆 جوائز دوري فانتازي المزاجيين:")
+                                    awards.forEach { a ->
+                                        appendLine("${a.emoji} ${a.title}: ${a.entry.entryName} (${a.highlightValue})")
+                                    }
+                                }
+                                val intent = Intent().apply {
+                                    action = Intent.ACTION_SEND
+                                    putExtra(Intent.EXTRA_TEXT, text)
+                                    type = "text/plain"
+                                }
+                                context.startActivity(Intent.createChooser(intent, "مشاركة الجوائز"))
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = VibrantEmerald),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text("مشاركة 📤", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
+        }
+
+        items(awards) { award ->
+            val accent = when (award.title) {
+                "ملك الجولة" -> SunnyGold
+                "المنحوس" -> ElectricCoral
+                "الصاروخ الصاعد" -> VibrantEmerald
+                "السقوط الحر" -> ElectricCoral
+                else -> RoyalPurple
+            }
+            val gradient = listOf(accent.copy(alpha = 0.22f), MaterialTheme.colorScheme.surface)
 
             Card(
                 elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                 shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -2179,7 +2243,7 @@ private fun AwardsTab(awards: List<LeagueAward>) {
                         ManagerAvatar(
                             entry = award.entry,
                             size = 54.dp,
-                            borderColor = SunnyGold,
+                            borderColor = accent,
                             borderWidth = 2.dp
                         )
                         Text(text = award.emoji, fontSize = 18.sp)
@@ -2190,7 +2254,7 @@ private fun AwardsTab(awards: List<LeagueAward>) {
                             text = award.title,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp,
-                            color = MaterialTheme.colorScheme.primary
+                            color = accent
                         )
                         Text(
                             text = award.entry.entryName,
@@ -2209,8 +2273,8 @@ private fun AwardsTab(awards: List<LeagueAward>) {
                     Text(
                         text = award.highlightValue,
                         fontWeight = FontWeight.ExtraBold,
-                        color = VibrantEmerald,
-                        fontSize = 14.sp
+                        color = accent,
+                        fontSize = 15.sp
                     )
                 }
             }
