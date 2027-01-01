@@ -211,7 +211,7 @@ private fun FixtureMatchCard(
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = fixture.started || isFinished, onClick = onClick)
+            .clickable(onClick = onClick)
     ) {
         Column(
             modifier = Modifier
@@ -496,7 +496,7 @@ private fun MatchDetailsSheet(
                 }
             }
 
-            var detailTab by remember { mutableStateOf(0) }
+            var detailTab by remember(fixture.id) { mutableStateOf(if (!fixture.started && !isFinished) 1 else 0) }
             var lineups by remember(fixture.id) { mutableStateOf<com.mizajiyoon.fantasy.data.MatchOfficialLineups?>(null) }
             var isLoadingLineups by remember(fixture.id) { mutableStateOf(false) }
             var lineupAttempted by remember(fixture.id) { mutableStateOf(false) }
