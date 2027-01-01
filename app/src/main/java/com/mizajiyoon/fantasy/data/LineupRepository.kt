@@ -63,10 +63,16 @@ object LineupRepository {
 
     suspend fun fetchOfficialLineups(
         homeShort: String,
-        awayShort: String
+        awayShort: String,
+        kickoffTimeIso: String? = null
     ): MatchOfficialLineups? = withContext(Dispatchers.IO) {
         try {
-            val boardJson = httpGet(SCOREBOARD_URL) ?: return@withContext null
+            val dateParam = kickoffTimeIso
+                ?.take(10)
+                ?.replace("-", "")
+                ?.takeIf { it.length == 8 && it.all(Char::isDigit) }
+            val url = if (dateParam != null) "$SCOREBOARD_URL?dates=$dateParam" else SCOREBOARD_URL
+            val boardJson = httpGet(url) ?: return@withContext null
             val events = JSONObject(boardJson).optJSONArray("events") ?: return@withContext null
 
             val homeHints = fplToEspnHints[homeShort.uppercase()] ?: listOf(homeShort.lowercase())

@@ -506,7 +506,8 @@ private fun MatchDetailsSheet(
                     isLoadingLineups = true
                     lineups = com.mizajiyoon.fantasy.data.LineupRepository.fetchOfficialLineups(
                         homeShort = fixture.homeShort,
-                        awayShort = fixture.awayShort
+                        awayShort = fixture.awayShort,
+                        kickoffTimeIso = fixture.kickoffTime
                     )
                     isLoadingLineups = false
                     lineupAttempted = true

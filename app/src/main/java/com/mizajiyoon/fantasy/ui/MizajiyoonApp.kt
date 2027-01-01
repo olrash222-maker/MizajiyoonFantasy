@@ -200,6 +200,81 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
         )
     }
 
+    val myTeamPrefs = remember(context) {
+        context.getSharedPreferences("mizajiyoon_prefs", android.content.Context.MODE_PRIVATE)
+    }
+    var myEntryId by remember { mutableIntStateOf(myTeamPrefs.getInt("my_entry_id", -1)) }
+    var showPickMeDialog by remember { mutableStateOf(false) }
+
+    if (showPickMeDialog) {
+        AlertDialog(
+            onDismissRequest = { showPickMeDialog = false },
+            title = { Text("اختر فريقك في الدوري", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "سيتم تمييز اسمك في الترتيب وفتح تشكيلتك تلقائياً.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    state.standings.forEach { entry ->
+                        val isSelected = entry.entry == myEntryId
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    if (isSelected) AppColors.EmeraldPositive.copy(alpha = 0.16f)
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                )
+                                .clickable {
+                                    myEntryId = entry.entry
+                                    myTeamPrefs.edit().putInt("my_entry_id", entry.entry).apply()
+                                    showPickMeDialog = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = entry.entryName,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = entry.playerName,
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (isSelected) {
+                                Text(
+                                    text = "أنت",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AppColors.EmeraldPositive
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPickMeDialog = false }) {
+                    Text("إغلاق")
+                }
+            }
+        )
+    }
+
     MizajiyoonTheme(darkTheme = state.isDarkMode) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -269,6 +344,13 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                         }
                     },
                     actions = {
+                        IconButton(onClick = { showPickMeDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Default.PersonAdd,
+                                contentDescription = "اختر فريقك",
+                                tint = if (myEntryId > 0) AppColors.GoldAchievement else topBarTextColor
+                            )
+                        }
                         IconButton(onClick = { viewModel.toggleDarkMode() }) {
                             Icon(
                                 imageVector = if (state.isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
@@ -482,7 +564,8 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                                 0 -> StandingsTab(
                                     standings = state.standings,
                                     announcement = state.config.announcement,
-                                    onManagerClick = viewModel::openManagerDetails
+                                    onManagerClick = viewModel::openManagerDetails,
+                                    myEntryId = myEntryId
                                 )
                                 1 -> GameweekTab(
                                     current = state.currentEvent,
@@ -555,7 +638,8 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                                     squadDetails = state.selectedSquadDetails,
                                     isLoading = state.isLoadingSquad,
                                     error = state.squadError,
-                                    onSelectManager = viewModel::selectSquadManager
+                                    onSelectManager = viewModel::selectSquadManager,
+                                    myEntryId = myEntryId
                                 )
                             }
                         }
@@ -1026,7 +1110,8 @@ private fun AdminPanelDialog(
 private fun StandingsTab(
     standings: List<StandingEntry>,
     announcement: String,
-    onManagerClick: (StandingEntry) -> Unit
+    onManagerClick: (StandingEntry) -> Unit,
+    myEntryId: Int = -1
 ) {
     val leaderPoints = standings.firstOrNull()?.total?.coerceAtLeast(1) ?: 1
     val topThree = standings.take(3)
@@ -1074,7 +1159,8 @@ private fun StandingsTab(
             StandingRow(
                 entry = item,
                 leaderPoints = leaderPoints,
-                onClick = { onManagerClick(item) }
+                onClick = { onManagerClick(item) },
+                isMe = myEntryId > 0 && item.entry == myEntryId
             )
         }
     }
@@ -1267,7 +1353,8 @@ private fun PodiumSpot(
 private fun StandingRow(
     entry: StandingEntry,
     leaderPoints: Int,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    isMe: Boolean = false
 ) {
     val badgeColor = when (entry.rank) {
         1 -> SunnyGold
@@ -1289,9 +1376,14 @@ private fun StandingRow(
     val progress = (entry.total.toFloat() / leaderPoints.toFloat()).coerceIn(0.08f, 1f)
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isMe) AppColors.EmeraldPositive.copy(alpha = 0.09f) else MaterialTheme.colorScheme.surface
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+        border = BorderStroke(
+            width = if (isMe) 2.dp else 1.dp,
+            color = if (isMe) AppColors.EmeraldPositive else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+        ),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -1329,14 +1421,35 @@ private fun StandingRow(
                 Spacer(modifier = Modifier.width(12.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = entry.entryName,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = entry.entryName,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (isMe) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(AppColors.EmeraldPositive)
+                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = "أنت",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.Black
+                                )
+                            }
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text = entry.playerName,
@@ -2560,48 +2673,20 @@ private fun CompareTab(
                                 )
                             }
                         }
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = {
-                        scope.launch {
-                            val bitmap = graphicsLayer.toImageBitmap()
-                            shareBitmapAsPng(
-                                context = context,
-                                imageBitmap = bitmap,
-                                fileName = "mizajiyoon_1v1.png",
-                                chooserTitle = "مشاركة صورة المقارنة"
-                            )
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = AppColors.EmeraldPositive),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                ) {
-                    Text("مشاركة المقارنة كصورة للواتساب", fontWeight = FontWeight.Bold)
-                }
+                        // Deep 1v1 Analytics (included inside the WhatsApp PNG share card)
+                        val leagueAvgGw = if (standings.isNotEmpty()) standings.map { it.eventTotal }.average() else 0.0
+                        val leaderTotal = standings.maxOfOrNull { it.total } ?: 0
+                        val firstPrevTotal = first.total - first.eventTotal
+                        val secondPrevTotal = second.total - second.eventTotal
+                        val firstVsAvg = first.eventTotal - leagueAvgGw
+                        val secondVsAvg = second.eventTotal - leagueAvgGw
+                        val firstGapToLeader = leaderTotal - first.total
+                        val secondGapToLeader = leaderTotal - second.total
+                        val firstPctOfLeader = if (leaderTotal > 0) (first.total * 100.0 / leaderTotal) else 0.0
+                        val secondPctOfLeader = if (leaderTotal > 0) (second.total * 100.0 / leaderTotal) else 0.0
 
-                // Deep 1v1 Analytics Card
-                val leagueAvgGw = if (standings.isNotEmpty()) standings.map { it.eventTotal }.average() else 0.0
-                val leaderTotal = standings.maxOfOrNull { it.total } ?: 0
-                val firstPrevTotal = first.total - first.eventTotal
-                val secondPrevTotal = second.total - second.eventTotal
-                val firstVsAvg = first.eventTotal - leagueAvgGw
-                val secondVsAvg = second.eventTotal - leagueAvgGw
-                val firstGapToLeader = leaderTotal - first.total
-                val secondGapToLeader = leaderTotal - second.total
-                val firstPctOfLeader = if (leaderTotal > 0) (first.total * 100.0 / leaderTotal) else 0.0
-                val secondPctOfLeader = if (leaderTotal > 0) (second.total * 100.0 / leaderTotal) else 0.0
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                Spacer(modifier = Modifier.height(14.dp))
-                AppCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -2621,8 +2706,6 @@ private fun CompareTab(
                         }
 
                         CompareBarRow("الإجمالي قبل هذه الجولة", firstPrevTotal, secondPrevTotal)
-
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                         val fmtDiff: (Double) -> String = { d ->
                             if (d >= 0) "+${formatEnDecimal(d, 1)}" else formatEnDecimal(d, 1)
@@ -2664,6 +2747,27 @@ private fun CompareTab(
                             secondColor = if (second.eventTotal >= first.eventTotal) AppColors.EmeraldPositive else AppColors.CoralError
                         )
                     }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Button(
+                    onClick = {
+                        scope.launch {
+                            val bitmap = graphicsLayer.toImageBitmap()
+                            shareBitmapAsPng(
+                                context = context,
+                                imageBitmap = bitmap,
+                                fileName = "mizajiyoon_1v1.png",
+                                chooserTitle = "مشاركة صورة المقارنة"
+                            )
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = AppColors.EmeraldPositive),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                ) {
+                    Text("مشاركة المقارنة كصورة للواتساب", fontWeight = FontWeight.Bold)
                 }
             }
         }

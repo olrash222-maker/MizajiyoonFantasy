@@ -76,8 +76,17 @@ fun ManagerSquadsTab(
     squadDetails: ManagerSquadDetails?,
     isLoading: Boolean,
     error: String?,
-    onSelectManager: (StandingEntry) -> Unit
+    onSelectManager: (StandingEntry) -> Unit,
+    myEntryId: Int = -1
 ) {
+    LaunchedEffect(myEntryId, standings) {
+        if (myEntryId > 0 && selectedManager?.entry != myEntryId) {
+            standings.firstOrNull { it.entry == myEntryId }?.let { me ->
+                onSelectManager(me)
+            }
+        }
+    }
+
     LaunchedEffect(selectedManager?.entry) {
         if (selectedManager != null && squadDetails == null && !isLoading && error == null) {
             onSelectManager(selectedManager)
