@@ -2583,8 +2583,131 @@ private fun CompareTab(
                 ) {
                     Text("مشاركة المقارنة كصورة للواتساب", fontWeight = FontWeight.Bold)
                 }
+
+                // Deep 1v1 Analytics Card
+                val leagueAvgGw = if (standings.isNotEmpty()) standings.map { it.eventTotal }.average() else 0.0
+                val leaderTotal = standings.maxOfOrNull { it.total } ?: 0
+                val firstPrevTotal = first.total - first.eventTotal
+                val secondPrevTotal = second.total - second.eventTotal
+                val firstVsAvg = first.eventTotal - leagueAvgGw
+                val secondVsAvg = second.eventTotal - leagueAvgGw
+                val firstGapToLeader = leaderTotal - first.total
+                val secondGapToLeader = leaderTotal - second.total
+                val firstPctOfLeader = if (leaderTotal > 0) (first.total * 100.0 / leaderTotal) else 0.0
+                val secondPctOfLeader = if (leaderTotal > 0) (second.total * 100.0 / leaderTotal) else 0.0
+
+                Spacer(modifier = Modifier.height(14.dp))
+                AppCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Leaderboard,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "مقارنة تفصيلية معمّقة",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        CompareBarRow("الإجمالي قبل هذه الجولة", firstPrevTotal, secondPrevTotal)
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                        val fmtDiff: (Double) -> String = { d ->
+                            if (d >= 0) "+${formatEnDecimal(d, 1)}" else formatEnDecimal(d, 1)
+                        }
+                        DeepCompareRow(
+                            label = "مقارنة بمعدل الجولة (${formatEnDecimal(leagueAvgGw, 1)})",
+                            firstValue = fmtDiff(firstVsAvg),
+                            secondValue = fmtDiff(secondVsAvg),
+                            firstColor = if (firstVsAvg >= 0) AppColors.EmeraldPositive else AppColors.CoralError,
+                            secondColor = if (secondVsAvg >= 0) AppColors.EmeraldPositive else AppColors.CoralError
+                        )
+                        DeepCompareRow(
+                            label = "الفارق عن المتصدر",
+                            firstValue = if (firstGapToLeader == 0) "متصدر" else "-${formatEnNumber(firstGapToLeader)}",
+                            secondValue = if (secondGapToLeader == 0) "متصدر" else "-${formatEnNumber(secondGapToLeader)}",
+                            firstColor = if (firstGapToLeader == 0) AppColors.GoldAchievement else MaterialTheme.colorScheme.onSurface,
+                            secondColor = if (secondGapToLeader == 0) AppColors.GoldAchievement else MaterialTheme.colorScheme.onSurface
+                        )
+                        DeepCompareRow(
+                            label = "نسبة الاقتراب من الصدارة",
+                            firstValue = "${formatEnDecimal(firstPctOfLeader, 1)}%",
+                            secondValue = "${formatEnDecimal(secondPctOfLeader, 1)}%",
+                            firstColor = AppColors.EmeraldPositive,
+                            secondColor = AppColors.PurpleOnDark
+                        )
+                        DeepCompareRow(
+                            label = "حالة آخر جولة",
+                            firstValue = when {
+                                first.eventTotal > second.eventTotal -> "فائز الجولة"
+                                first.eventTotal < second.eventTotal -> "خاسر الجولة"
+                                else -> "تعادل"
+                            },
+                            secondValue = when {
+                                second.eventTotal > first.eventTotal -> "فائز الجولة"
+                                second.eventTotal < first.eventTotal -> "خاسر الجولة"
+                                else -> "تعادل"
+                            },
+                            firstColor = if (first.eventTotal >= second.eventTotal) AppColors.EmeraldPositive else AppColors.CoralError,
+                            secondColor = if (second.eventTotal >= first.eventTotal) AppColors.EmeraldPositive else AppColors.CoralError
+                        )
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun DeepCompareRow(
+    label: String,
+    firstValue: String,
+    secondValue: String,
+    firstColor: Color,
+    secondColor: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = firstValue,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 13.sp,
+            style = tabularTextStyle(),
+            color = firstColor,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Start
+        )
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1.6f)
+        )
+        Text(
+            text = secondValue,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 13.sp,
+            style = tabularTextStyle(),
+            color = secondColor,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.End
+        )
     }
 }
 

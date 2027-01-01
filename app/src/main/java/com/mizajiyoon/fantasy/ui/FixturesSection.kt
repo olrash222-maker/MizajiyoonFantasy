@@ -451,12 +451,32 @@ private fun MatchDetailsSheet(
                         )
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "${fixture.homeScore ?: 0}  -  ${fixture.awayScore ?: 0}",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 28.sp,
-                            color = if (isLive) ElectricCoral else MaterialTheme.colorScheme.onSurface
-                        )
+                        val detailScoreColor = if (isLive) ElectricCoral else MaterialTheme.colorScheme.onSurface
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = com.mizajiyoon.fantasy.ui.components.formatEnNumber(fixture.homeScore ?: 0),
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 28.sp,
+                                style = com.mizajiyoon.fantasy.ui.components.tabularTextStyle(),
+                                color = detailScoreColor
+                            )
+                            Text(
+                                text = "-",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 22.sp,
+                                color = detailScoreColor.copy(alpha = 0.65f)
+                            )
+                            Text(
+                                text = com.mizajiyoon.fantasy.ui.components.formatEnNumber(fixture.awayScore ?: 0),
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 28.sp,
+                                style = com.mizajiyoon.fantasy.ui.components.tabularTextStyle(),
+                                color = detailScoreColor
+                            )
+                        }
                         Text(
                             text = if (isLive) "مباشر ${fixture.minutes}'" else "انتهت",
                             fontSize = 12.sp,
@@ -476,121 +496,171 @@ private fun MatchDetailsSheet(
                 }
             }
 
-            // Bento Grid quick summary (Goals, Assists, Bonus)
+            var detailTab by remember { mutableStateOf(0) }
+            var lineups by remember(fixture.id) { mutableStateOf<com.mizajiyoon.fantasy.data.MatchOfficialLineups?>(null) }
+            var isLoadingLineups by remember(fixture.id) { mutableStateOf(false) }
+            var lineupAttempted by remember(fixture.id) { mutableStateOf(false) }
+
+            androidx.compose.runtime.LaunchedEffect(detailTab, fixture.homeShort, fixture.awayShort) {
+                if (detailTab == 1 && !lineupAttempted) {
+                    isLoadingLineups = true
+                    lineups = com.mizajiyoon.fantasy.data.LineupRepository.fetchOfficialLineups(
+                        homeShort = fixture.homeShort,
+                        awayShort = fixture.awayShort
+                    )
+                    isLoadingLineups = false
+                    lineupAttempted = true
+                }
+            }
+
+            // Segmented Control: Live Events vs Official Lineup
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isAppDarkTheme()) Color(0xFF0A1416) else MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                    border = BorderStroke(1.dp, VibrantEmerald.copy(alpha = 0.45f)),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.weight(1.4f)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                listOf("الأحداث المباشرة", "التشكيلة الرسمية").forEachIndexed { idx, label ->
+                    val selected = detailTab == idx
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                            .clickable { detailTab = idx }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("الأهداف", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "${fixture.goalsHome.size}",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = VibrantEmerald,
-                                style = tabularTextStyle()
-                            )
-                            Text(
-                                text = "${fixture.goalsAway.size}",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = SunnyGold,
-                                style = tabularTextStyle()
-                            )
-                        }
-                    }
-                }
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = SkyBlue.copy(alpha = 0.14f)
-                    ),
-                    border = BorderStroke(1.dp, SkyBlue.copy(alpha = 0.35f)),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text("الأسيست", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
                         Text(
-                            text = "${fixture.assistsHome.size + fixture.assistsAway.size}",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = SkyBlue,
-                            style = tabularTextStyle()
-                        )
-                    }
-                }
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = SunnyGold.copy(alpha = 0.16f)
-                    ),
-                    border = BorderStroke(1.dp, SunnyGold.copy(alpha = 0.4f)),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text("البونص", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = "${fixture.bonusHome.size + fixture.bonusAway.size}",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = SunnyGold,
-                            style = tabularTextStyle()
+                            text = label,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
 
-            MatchStatBlock(
-                title = "مسجّلو الأهداف",
-                icon = androidx.compose.material.icons.Icons.Filled.SportsSoccer,
-                homeTeam = teamNameAr(fixture.homeShort),
-                awayTeam = teamNameAr(fixture.awayShort),
-                homeItems = fixture.goalsHome,
-                awayItems = fixture.goalsAway,
-                accent = VibrantEmerald
-            )
+            if (detailTab == 0) {
+                MatchStatBlock(
+                    title = "مسجّلو الأهداف",
+                    icon = androidx.compose.material.icons.Icons.Filled.SportsSoccer,
+                    homeTeam = teamNameAr(fixture.homeShort),
+                    awayTeam = teamNameAr(fixture.awayShort),
+                    homeItems = fixture.goalsHome,
+                    awayItems = fixture.goalsAway,
+                    accent = VibrantEmerald
+                )
 
-            MatchStatBlock(
-                title = "صنّاع الأهداف (الأسيست)",
-                icon = androidx.compose.material.icons.Icons.Filled.AutoAwesome,
-                homeTeam = teamNameAr(fixture.homeShort),
-                awayTeam = teamNameAr(fixture.awayShort),
-                homeItems = fixture.assistsHome,
-                awayItems = fixture.assistsAway,
-                accent = SkyBlue
-            )
+                MatchStatBlock(
+                    title = "صنّاع الأهداف (الأسيست)",
+                    icon = androidx.compose.material.icons.Icons.Filled.AutoAwesome,
+                    homeTeam = teamNameAr(fixture.homeShort),
+                    awayTeam = teamNameAr(fixture.awayShort),
+                    homeItems = fixture.assistsHome,
+                    awayItems = fixture.assistsAway,
+                    accent = SkyBlue
+                )
 
-            MatchStatBlock(
-                title = "نقاط البونص",
-                icon = androidx.compose.material.icons.Icons.Filled.Star,
-                homeTeam = teamNameAr(fixture.homeShort),
-                awayTeam = teamNameAr(fixture.awayShort),
-                homeItems = fixture.bonusHome,
-                awayItems = fixture.bonusAway,
-                accent = SunnyGold
-            )
+                MatchStatBlock(
+                    title = "نقاط البونص",
+                    icon = androidx.compose.material.icons.Icons.Filled.Star,
+                    homeTeam = teamNameAr(fixture.homeShort),
+                    awayTeam = teamNameAr(fixture.awayShort),
+                    homeItems = fixture.bonusHome,
+                    awayItems = fixture.bonusAway,
+                    accent = SunnyGold
+                )
+            } else {
+                when {
+                    isLoadingLineups -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 28.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+
+                    lineups == null -> {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(18.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "التشكيلة الرسمية غير معلنة بعد",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "تظهر تلقائياً عند إعلان الفرق قبل المباراة بحوالي 60 دقيقة.",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+
+                    else -> {
+                        val data = lineups!!
+                        val homeTitle = buildString {
+                            append(teamNameAr(fixture.homeShort))
+                            if (data.home.formation.isNotBlank()) append(" (${data.home.formation})")
+                        }
+                        val awayTitle = buildString {
+                            append(teamNameAr(fixture.awayShort))
+                            if (data.away.formation.isNotBlank()) append(" (${data.away.formation})")
+                        }
+                        MatchStatBlock(
+                            title = "التشكيلة الأساسية",
+                            icon = androidx.compose.material.icons.Icons.Filled.SportsSoccer,
+                            homeTeam = homeTitle,
+                            awayTeam = awayTitle,
+                            homeItems = data.home.starters.map { p ->
+                                val num = if (p.jersey.isNotBlank()) "${p.jersey} " else ""
+                                "$num${p.name}"
+                            },
+                            awayItems = data.away.starters.map { p ->
+                                val num = if (p.jersey.isNotBlank()) "${p.jersey} " else ""
+                                "$num${p.name}"
+                            },
+                            accent = VibrantEmerald
+                        )
+                        if (data.home.bench.isNotEmpty() || data.away.bench.isNotEmpty()) {
+                            MatchStatBlock(
+                                title = "البدلاء (الدكة)",
+                                icon = androidx.compose.material.icons.Icons.Filled.AutoAwesome,
+                                homeTeam = teamNameAr(fixture.homeShort),
+                                awayTeam = teamNameAr(fixture.awayShort),
+                                homeItems = data.home.bench.map { p ->
+                                    val num = if (p.jersey.isNotBlank()) "${p.jersey} " else ""
+                                    "$num${p.name}"
+                                },
+                                awayItems = data.away.bench.map { p ->
+                                    val num = if (p.jersey.isNotBlank()) "${p.jersey} " else ""
+                                    "$num${p.name}"
+                                },
+                                accent = SkyBlue
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
