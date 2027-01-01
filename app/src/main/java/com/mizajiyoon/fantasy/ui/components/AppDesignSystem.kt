@@ -254,6 +254,17 @@ fun formatEnTime(millis: Long): String {
     return SimpleDateFormat("HH:mm", Locale.US).format(Date(millis))
 }
 
+fun formatRelativeTimeAr(millis: Long): String {
+    if (millis <= 0L) return "غير محدّث"
+    val diffSec = ((System.currentTimeMillis() - millis) / 1000L).coerceAtLeast(0L)
+    return when {
+        diffSec < 60L -> "الآن"
+        diffSec < 3600L -> "قبل ${formatEnNumber((diffSec / 60L).toInt())} د"
+        diffSec < 86400L -> "قبل ${formatEnNumber((diffSec / 3600L).toInt())} س"
+        else -> formatEnTime(millis)
+    }
+}
+
 /**
  * Small colored status dot (e.g., Live dot inside the TopAppBar).
  */
@@ -423,6 +434,30 @@ fun PlayerPitchCard(
         }
     }
 }
+
+/**
+ * Reusable gray skeleton card placeholder used while primary tabs load data.
+ */
+@Composable
+fun ShimmerCardPlaceholder(
+    modifier: Modifier = Modifier,
+    height: Dp = 84.dp
+) {
+    val isDark = isAppDarkTheme()
+    val placeholderColor = if (isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color.Black.copy(alpha = 0.07f)
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(AppShapes.Card)
+            .background(placeholderColor)
+    )
+}
+
 
 /**
  * Reusable 3-segment Canvas Donut Gauge (Emerald / Gold / Coral) with zero external dependencies.

@@ -62,7 +62,7 @@ class DeadlineReminderReceiver : BroadcastReceiver() {
 
         val timeText = if (hoursBefore == 1) "ساعة واحدة" else "$hoursBefore ساعات"
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.league_logo)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("الديدلاين قرب يقفل — $eventName")
             .setContentText("متبقٍ $timeText على قفل الديدلاين. لا تنسَ ضبط تشكيلتك والكابتن.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
