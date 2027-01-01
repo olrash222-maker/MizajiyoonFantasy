@@ -304,12 +304,12 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                                         }
                                     }
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
                                     text = state.leagueName,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
+                                    fontSize = 16.sp,
                                     color = topBarTextColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1375,13 +1375,17 @@ private fun StandingRow(
     val gap = leaderPoints - entry.total
     val progress = (entry.total.toFloat() / leaderPoints.toFloat()).coerceIn(0.08f, 1f)
 
+    val isDark = isAppDarkTheme()
+    val rowBg = when {
+        isMe && isDark -> Color(0xFF14312B)
+        isMe -> Color(0xFFEAF7F2)
+        else -> MaterialTheme.colorScheme.surface
+    }
     Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (isMe) AppColors.EmeraldPositive.copy(alpha = 0.09f) else MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        colors = CardDefaults.cardColors(containerColor = rowBg),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 2.dp),
         border = BorderStroke(
-            width = if (isMe) 2.dp else 1.dp,
+            width = if (isMe) 1.5.dp else 1.dp,
             color = if (isMe) AppColors.EmeraldPositive else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
         ),
         shape = RoundedCornerShape(20.dp),

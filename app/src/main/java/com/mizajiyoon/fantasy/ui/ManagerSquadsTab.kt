@@ -79,16 +79,23 @@ fun ManagerSquadsTab(
     onSelectManager: (StandingEntry) -> Unit,
     myEntryId: Int = -1
 ) {
+    var autoSelectedForId by remember { mutableStateOf(-1) }
+
     LaunchedEffect(myEntryId, standings) {
-        if (myEntryId > 0 && selectedManager?.entry != myEntryId) {
-            standings.firstOrNull { it.entry == myEntryId }?.let { me ->
-                onSelectManager(me)
+        if (myEntryId > 0 && autoSelectedForId != myEntryId) {
+            val me = standings.firstOrNull { it.entry == myEntryId }
+            if (me != null) {
+                autoSelectedForId = myEntryId
+                if (selectedManager?.entry != me.entry) {
+                    onSelectManager(me)
+                }
             }
         }
     }
 
     LaunchedEffect(selectedManager?.entry) {
-        if (selectedManager != null && squadDetails == null && !isLoading && error == null) {
+        val waitingForMyTeam = myEntryId > 0 && autoSelectedForId != myEntryId
+        if (!waitingForMyTeam && selectedManager != null && squadDetails == null && !isLoading && error == null) {
             onSelectManager(selectedManager)
         }
     }
