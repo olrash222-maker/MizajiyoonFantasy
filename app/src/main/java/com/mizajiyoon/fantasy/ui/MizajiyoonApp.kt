@@ -1375,7 +1375,7 @@ private fun StandingRow(
     val gap = leaderPoints - entry.total
     val progress = (entry.total.toFloat() / leaderPoints.toFloat()).coerceIn(0.08f, 1f)
 
-    val isDark = isAppDarkTheme()
+    val isDark = com.mizajiyoon.fantasy.ui.components.isAppDarkTheme()
     val rowBg = when {
         isMe && isDark -> Color(0xFF14312B)
         isMe -> Color(0xFFEAF7F2)
