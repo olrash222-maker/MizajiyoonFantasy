@@ -168,11 +168,7 @@ fun FixturesSection(
                 matches.forEach { fixture ->
                     FixtureMatchCard(
                         fixture = fixture,
-                        onClick = {
-                            if (fixture.started || fixture.finished) {
-                                selectedFixture = fixture
-                            }
-                        }
+                        onClick = { selectedFixture = fixture }
                     )
                 }
             }
