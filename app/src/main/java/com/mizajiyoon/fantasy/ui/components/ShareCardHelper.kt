@@ -21,8 +21,9 @@ fun shareBitmapAsPng(
     try {
         val dir = File(context.cacheDir, "shared_cards").apply { mkdirs() }
         val file = File(dir, fileName)
+        val highRes = ensureHighResBitmap(imageBitmap.asAndroidBitmap(), minWidth = 1440)
         FileOutputStream(file).use { out ->
-            imageBitmap.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out)
+            highRes.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
         val uri = FileProvider.getUriForFile(
             context,
@@ -55,8 +56,9 @@ fun shareStoryCardForSocial(
     try {
         val dir = File(context.cacheDir, "shared_cards").apply { mkdirs() }
         val file = File(dir, fileName)
+        val highRes = ensureHighResBitmap(imageBitmap.asAndroidBitmap(), minWidth = 1440)
         FileOutputStream(file).use { out ->
-            imageBitmap.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out)
+            highRes.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
         val uri = FileProvider.getUriForFile(
             context,
@@ -97,4 +99,13 @@ fun buildRoundSummaryCaption(
         appendLine("• $line")
     }
     append("#فانتازي_المزاجيين #FPL")
+}
+
+private fun ensureHighResBitmap(source: Bitmap, minWidth: Int = 1440): Bitmap {
+    if (source.width <= 0 || source.height <= 0 || source.width >= minWidth) {
+        return source
+    }
+    val scale = minWidth.toFloat() / source.width.toFloat()
+    val targetHeight = (source.height * scale).toInt().coerceAtLeast(1)
+    return Bitmap.createScaledBitmap(source, minWidth, targetHeight, true)
 }
