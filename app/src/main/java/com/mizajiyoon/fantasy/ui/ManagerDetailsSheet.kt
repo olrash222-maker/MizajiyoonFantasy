@@ -167,6 +167,36 @@ fun ManagerDetailsSheet(
                         )
                     }
 
+                    val dynamicBadges = buildList {
+                        if (manager.rank <= 3) add("زعيم التوب 3 👑" to SunnyGold)
+                        if (totalBenchPoints >= 60) add("ملك الدكة 🪑" to SkyBlue)
+                        if (totalHits >= 12) add("عاشق الهتات 💸" to ElectricCoral)
+                        else if (totalHits == 0 && history.size >= 3) add("حذر ومنضبط 🛡️" to VibrantEmerald)
+                    }
+                    if (dynamicBadges.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            dynamicBadges.take(3).forEach { (label, badgeColor) ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(badgeColor.copy(alpha = 0.16f))
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = badgeColor,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     // Stats grid (2x2)
                     Row(
                         modifier = Modifier.fillMaxWidth(),

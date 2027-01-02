@@ -458,6 +458,32 @@ private fun CompareTab(
                                     textAlign = TextAlign.Center,
                                     fontSize = 14.sp
                                 )
+                                if (kotlin.math.abs(gwDiff) >= 15) {
+                                    Text(
+                                        text = "فارق 🔥 (${kotlin.math.abs(gwDiff)} ن في هذه الجولة)",
+                                        color = ElectricCoral,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                                val compareContext = LocalContext.current
+                                TextButton(
+                                    onClick = {
+                                        val caption = com.mizajiyoon.fantasy.ui.components.buildRoundSummaryCaption(
+                                            leagueName = "فانتازي المزاجيين",
+                                            roundLabel = "مقارنة 1v1",
+                                            statusLine = summary,
+                                            highlights = listOf(gwSummary)
+                                        )
+                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, caption)
+                                        }
+                                        compareContext.startActivity(Intent.createChooser(shareIntent, "مشاركة المقارنة"))
+                                    }
+                                ) {
+                                    Text("مشاركة المقارنة (واتساب / إكس)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
                                 Text(
                                     text = gwSummary,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
