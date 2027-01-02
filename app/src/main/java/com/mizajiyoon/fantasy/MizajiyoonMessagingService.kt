@@ -16,10 +16,19 @@ class MizajiyoonMessagingService : FirebaseMessagingService() {
         super.onMessageReceived(message)
         val title = message.notification?.title ?: message.data["title"] ?: "فانتازي المزاجيين"
         val body = message.notification?.body ?: message.data["body"] ?: return
-        showNotification(title, body)
+        val targetTab = resolveTargetTab(message.data["target_tab"] ?: message.data["screen"])
+        showNotification(title, body, targetTab)
     }
 
-    private fun showNotification(title: String, body: String) {
+    private fun resolveTargetTab(screen: String?): Int = when (screen?.lowercase()) {
+        "fixtures", "gameweek", "deadline" -> 1
+        "scout" -> 2
+        "challenges", "compare", "awards" -> 3
+        "squads" -> 5
+        else -> 0
+    }
+
+    private fun showNotification(title: String, body: String, targetTab: Int = 0) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -35,10 +44,11 @@ class MizajiyoonMessagingService : FirebaseMessagingService() {
 
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(com.mizajiyoon.fantasy.ui.EXTRA_TARGET_TAB, targetTab)
         }
         val pendingIntent = PendingIntent.getActivity(
             this,
-            0,
+            targetTab,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
