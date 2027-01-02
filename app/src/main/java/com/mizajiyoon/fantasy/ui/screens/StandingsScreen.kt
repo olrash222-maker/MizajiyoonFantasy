@@ -155,7 +155,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 import com.mizajiyoon.fantasy.ui.FixturesSection
-import com.mizajiyoon.fantasy.ui.managerAvatarRes
+import com.mizajiyoon.fantasy.ui.ManagerAvatar
 
 @Composable
 fun StandingsScreen(
