@@ -13,6 +13,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         FirebaseMessaging.getInstance().subscribeToTopic(MizajiyoonMessagingService.TOPIC_LEAGUE)
+        FirebaseMessaging.getInstance().subscribeToTopic("mizajiyoon_alerts")
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 MizajiyoonApp()
