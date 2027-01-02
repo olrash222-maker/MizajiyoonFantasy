@@ -498,6 +498,15 @@ private fun MatchDetailsSheet(
                             fontWeight = FontWeight.Bold,
                             color = statusColor
                         )
+                        val stadium = com.mizajiyoon.fantasy.data.stadiumNameAr(fixture.homeShort)
+                        if (stadium != null) {
+                            Text(
+                                text = "🏟️ $stadium",
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         JerseyIcon(teamShort = fixture.awayShort, size = 48.dp)

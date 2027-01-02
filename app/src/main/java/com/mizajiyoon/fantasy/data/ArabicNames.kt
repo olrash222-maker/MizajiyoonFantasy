@@ -179,3 +179,29 @@ private fun transliterateToArabic(input: String): String {
     }
     return result.toString()
 }
+
+fun stadiumNameAr(homeShort: String): String? = when (homeShort.uppercase()) {
+    "ARS" -> "ملعب الإمارات"
+    "AVL" -> "فيلا بارك"
+    "BOU" -> "فيتاليتي ستاديوم"
+    "BRE" -> "جيتيك كوميونيتي"
+    "BHA" -> "أميكس ستاديوم"
+    "BUR" -> "تيرف مور"
+    "CHE" -> "ستامفورد بريدج"
+    "CRY" -> "سيلهورست بارك"
+    "EVE" -> "غوديسون بارك"
+    "FUL" -> "كرافن كوتيج"
+    "IPS" -> "بورتمان رود"
+    "LEE" -> "إيلاند رود"
+    "LEI" -> "كينغ باور"
+    "LIV" -> "أنفيلد"
+    "MCI" -> "ملعب الاتحاد"
+    "MUN" -> "أولد ترافورد"
+    "NEW" -> "سانت جيمس بارك"
+    "NFO" -> "سيتي غراوند"
+    "SOU" -> "سانت ماري"
+    "TOT" -> "توتنهام هوتسبير"
+    "WHU" -> "ملعب لندن"
+    "WOL" -> "مولينيو"
+    else -> null
+}

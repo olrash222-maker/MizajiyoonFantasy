@@ -152,6 +152,16 @@ class LeagueViewModel(
                     )
                 }
                 loadFixtures()
+                val activeMgr = _uiState.value.selectedSquadManager
+                val activeEventId = _uiState.value.currentEvent?.id
+                if (activeMgr != null && activeEventId != null) {
+                    try {
+                        val updatedSquad = repository.loadManagerSquadDetails(activeMgr.entry, activeEventId)
+                        _uiState.update { it.copy(selectedSquadDetails = updatedSquad) }
+                    } catch (_: Exception) {
+                        // Keep previous squad details on transient error
+                    }
+                }
             } catch (_: Exception) {
                 val cached = repository.getCachedDashboard()
                 if (cached != null) {
