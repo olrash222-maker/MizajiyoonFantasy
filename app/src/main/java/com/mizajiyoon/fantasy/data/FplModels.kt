@@ -220,7 +220,13 @@ data class LiveStats(
     @SerializedName("yellow_cards") val yellowCards: Int = 0,
     @SerializedName("red_cards") val redCards: Int = 0,
     val bonus: Int = 0,
-    val saves: Int = 0
+    val saves: Int = 0,
+    @SerializedName("penalties_saved") val penaltiesSaved: Int = 0,
+    @SerializedName("clearances_blocks_interceptions") val clearancesBlocksInterceptions: Int = 0,
+    val tackles: Int = 0,
+    val recoveries: Int = 0,
+    @SerializedName("defensive_contribution") val defensiveContribution: Int = 0,
+    @SerializedName("expected_goals") val expectedGoals: String = "0.00"
 )
 
 data class FplFixture(

@@ -178,24 +178,43 @@ fun FixturesScreen(
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                shape = RoundedCornerShape(20.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Text(
-                        text = current?.let { "الجولة ${formatEnNumber(it.id)}" } ?: "الجولة الحالية",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary
+                        text = current?.let { "GW${formatEnNumber(it.id)}" } ?: "الجولة",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp,
+                        style = tabularTextStyle()
                     )
-                    Spacer(modifier = Modifier.height(14.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        StatBadge("معدل الدوري", formatEnNumber(average), SkyBlue)
-                        StatBadge("أعلى نقاط", formatEnNumber(topScore), AppColors.EmeraldPositive)
-                        StatBadge("أقل نقاط", formatEnNumber(lowScore), AppColors.CoralError)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(formatEnNumber(average), color = SkyBlue, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, style = tabularTextStyle())
+                            Text("المعدل", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                        }
+                        Box(modifier = Modifier.width(1.dp).height(24.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(formatEnNumber(topScore), color = VibrantEmerald, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, style = tabularTextStyle())
+                            Text("الأعلى", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                        }
+                        Box(modifier = Modifier.width(1.dp).height(24.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(formatEnNumber(lowScore), color = ElectricCoral, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, style = tabularTextStyle())
+                            Text("الأقل", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                        }
                     }
                 }
             }
@@ -203,62 +222,66 @@ fun FixturesScreen(
 
         next?.let { event ->
             item {
+                val deadlineMs = remember(event.deadlineTime) {
+                    parseIsoDeadlineMillis(event.deadlineTime)
+                }
+                val diffMs = (deadlineMs ?: 0L) - System.currentTimeMillis()
+                val progress = if (deadlineMs != null && diffMs > 0L) {
+                    (1f - (diffMs.toFloat() / (7f * 24f * 60f * 60f * 1000f))).coerceIn(0.08f, 1f)
+                } else 1f
+
                 Card(
-                    shape = RoundedCornerShape(20.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(AppColors.PurpleLeader, SkyBlue)
+                                    colors = listOf(Color(0xFF14161A), Color(0xFF7F111A))
                                 )
                             )
-                            .padding(20.dp)
                     ) {
-                        Column {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color.Black.copy(alpha = 0.22f))
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                            ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "الديدلاين القادم (الجولة ${formatEnNumber(event.id)})",
+                                    text = "الديدلاين • الجولة ${formatEnNumber(event.id)}",
                                     fontWeight = FontWeight.Bold,
                                     color = AppColors.GoldAchievement,
-                                    fontSize = 14.sp
+                                    fontSize = 11.sp
+                                )
+                                Text(
+                                    text = formatSudanTime(event.deadlineTime),
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 14.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "بتوقيت الخرطوم (CAT)",
+                                    color = Color.White.copy(alpha = 0.72f),
+                                    fontSize = 10.sp
                                 )
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = formatSudanTime(event.deadlineTime),
-                                color = Color.White,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 18.sp
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "بتوقيت السودان (الخرطوم • CAT)",
-                                color = Color.White.copy(alpha = 0.85f),
-                                fontSize = 12.sp
-                            )
-                            val deadlineMs = remember(event.deadlineTime) {
-                                parseIsoDeadlineMillis(event.deadlineTime)
-                            }
-                            val diffMs = (deadlineMs ?: 0L) - System.currentTimeMillis()
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             if (deadlineMs == null || diffMs <= 0L) {
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(Color.White.copy(alpha = 0.18f))
-                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        .background(Color.White.copy(alpha = 0.16f))
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
                                     Text(
-                                        text = if (deadlineMs == null) "جاري حساب الوقت..." else "الديدلاين مغلق — الجولة جارية الآن",
+                                        text = if (deadlineMs == null) "..." else "مغلق",
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp
@@ -270,44 +293,45 @@ fun FixturesScreen(
                                 val hours = ((totalMinutes % (24 * 60)) / 60).toInt()
                                 val minutes = (totalMinutes % 60).toInt()
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    listOf(
-                                        days to "يوم",
-                                        hours to "ساعة",
-                                        minutes to "دقيقة"
-                                    ).forEach { (num, label) ->
+                                    listOf(days to "ي", hours to "س", minutes to "د").forEachIndexed { idx, (num, unit) ->
                                         Column(
                                             modifier = Modifier
-                                                .weight(1f)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(Color.White.copy(alpha = 0.18f))
-                                                .border(
-                                                    BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
-                                                    RoundedCornerShape(12.dp)
-                                                )
-                                                .padding(vertical = 8.dp),
+                                                .clip(RoundedCornerShape(9.dp))
+                                                .background(Color.White.copy(alpha = 0.14f))
+                                                .padding(horizontal = 8.dp, vertical = 5.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally
                                         ) {
                                             Text(
-                                                text = formatEnNumber(num),
+                                                text = "%02d".format(num),
                                                 color = Color.White,
                                                 fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 18.sp,
+                                                fontSize = 14.sp,
                                                 style = tabularTextStyle()
                                             )
                                             Text(
-                                                text = label,
-                                                color = Color.White.copy(alpha = 0.88f),
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Medium
+                                                text = unit,
+                                                color = Color.White.copy(alpha = 0.8f),
+                                                fontSize = 9.sp
                                             )
+                                        }
+                                        if (idx < 2) {
+                                            Text(":", color = Color.White.copy(alpha = 0.6f), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                         }
                                     }
                                 }
                             }
                         }
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp),
+                            color = Color(0xFFE11D2A),
+                            trackColor = Color.White.copy(alpha = 0.12f)
+                        )
                     }
                 }
             }

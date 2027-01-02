@@ -971,6 +971,39 @@ private fun PlayerDetailsSheet(
                                 Modifier.weight(1f)
                             )
                         }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        val defContrib = if (stats.defensiveContribution > 0) {
+                            stats.defensiveContribution
+                        } else {
+                            stats.clearancesBlocksInterceptions + stats.tackles
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            when (p.positionType) {
+                                1 -> {
+                                    MiniMetricBox("صد جزاء", formatEnNumber(stats.penaltiesSaved), SunnyGold, Modifier.weight(1f))
+                                    MiniMetricBox("كلين شيت", formatEnNumber(stats.cleanSheets), AppColors.EmeraldPositive, Modifier.weight(1f))
+                                    MiniMetricBox("استخلاص", formatEnNumber(stats.recoveries), SkyBlue, Modifier.weight(1f))
+                                }
+                                2 -> {
+                                    MiniMetricBox("مساهمات دفاعية", formatEnNumber(defContrib), Color(0xFFE11D2A), Modifier.weight(1f))
+                                    MiniMetricBox("افتكاكات", formatEnNumber(stats.tackles), SkyBlue, Modifier.weight(1f))
+                                    MiniMetricBox("استخلاص", formatEnNumber(stats.recoveries), SunnyGold, Modifier.weight(1f))
+                                }
+                                3 -> {
+                                    MiniMetricBox("مساهمات دفاعية", formatEnNumber(defContrib), Color(0xFFE11D2A), Modifier.weight(1f))
+                                    MiniMetricBox("افتكاكات", formatEnNumber(stats.tackles), SkyBlue, Modifier.weight(1f))
+                                    MiniMetricBox("xG", stats.expectedGoals, SunnyGold, Modifier.weight(1f))
+                                }
+                                else -> {
+                                    MiniMetricBox("xG متوقع", stats.expectedGoals, Color(0xFFE11D2A), Modifier.weight(1f))
+                                    MiniMetricBox("افتكاكات", formatEnNumber(stats.tackles), SkyBlue, Modifier.weight(1f))
+                                    MiniMetricBox("استخلاص", formatEnNumber(stats.recoveries), SunnyGold, Modifier.weight(1f))
+                                }
+                            }
+                        }
                     } else {
                         Text(
                             text = "لا توجد إحصاءات مشاركة في هذه الجولة",
