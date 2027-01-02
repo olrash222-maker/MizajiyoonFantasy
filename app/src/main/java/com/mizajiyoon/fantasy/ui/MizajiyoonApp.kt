@@ -321,14 +321,9 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                                     if (state.hasLiveMatch) {
                                         LiveDot(color = AppColors.CoralError, size = 7.dp)
                                     }
-                                    val timeSuffix = if (state.lastUpdatedMillis > 0L) {
-                                        " • ${formatEnTime(state.lastUpdatedMillis)}"
-                                    } else {
-                                        ""
-                                    }
                                     val statusText = when {
-                                        state.hasLiveMatch -> "مباشر الآن$timeSuffix"
-                                        state.currentEvent != null -> "الجولة ${formatEnNumber(state.currentEvent!!.id)}$timeSuffix"
+                                        state.hasLiveMatch -> "مباشر الآن"
+                                        state.currentEvent != null -> "الجولة ${formatEnNumber(state.currentEvent!!.id)}"
                                         else -> "كود ${formatEnNumber(BuildConfig.LEAGUE_ID)}"
                                     }
                                     Text(
@@ -339,6 +334,20 @@ fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
                                         style = tabularTextStyle(),
                                         color = topBarSubTextColor
                                     )
+                                    if (state.lastUpdatedMillis > 0L) {
+                                        Text(
+                                            text = "آخر مزامنة ${formatEnTime(state.lastUpdatedMillis)}",
+                                            fontSize = 10.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = tabularTextStyle(),
+                                            color = topBarTextColor.copy(alpha = 0.88f),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(topBarTextColor.copy(alpha = 0.14f))
+                                                .padding(horizontal = 6.dp, vertical = 1.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
