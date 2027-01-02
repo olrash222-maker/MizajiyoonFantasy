@@ -39,3 +39,62 @@ fun shareBitmapAsPng(
         // fail gracefully
     }
 }
+
+/**
+ * Shares a rendered Story Card PNG to WhatsApp / X with an optional caption,
+ * falling back to the standard Android share sheet if the target app is unavailable.
+ */
+fun shareStoryCardForSocial(
+    context: Context,
+    imageBitmap: ImageBitmap,
+    captionText: String,
+    targetPackage: String? = null,
+    fileName: String = "mizajiyoon_story_card.png",
+    chooserTitle: String = "مشاركة بطاقة القصة"
+) {
+    try {
+        val dir = File(context.cacheDir, "shared_cards").apply { mkdirs() }
+        val file = File(dir, fileName)
+        FileOutputStream(file).use { out ->
+            imageBitmap.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+        val baseIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            if (captionText.isNotBlank()) {
+                putExtra(Intent.EXTRA_TEXT, captionText)
+            }
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        if (!targetPackage.isNullOrBlank()) {
+            baseIntent.setPackage(targetPackage)
+            if (baseIntent.resolveActivity(context.packageManager) != null) {
+                context.startActivity(baseIntent)
+                return
+            }
+            baseIntent.setPackage(null)
+        }
+        context.startActivity(Intent.createChooser(baseIntent, chooserTitle))
+    } catch (_: Exception) {
+        // fail gracefully
+    }
+}
+
+fun buildRoundSummaryCaption(
+    leagueName: String,
+    roundLabel: String,
+    statusLine: String,
+    highlights: List<String> = emptyList()
+): String = buildString {
+    appendLine("🏆 $leagueName — $roundLabel")
+    if (statusLine.isNotBlank()) appendLine(statusLine)
+    highlights.take(5).forEach { line ->
+        appendLine("• $line")
+    }
+    append("#فانتازي_المزاجيين #FPL")
+}

@@ -21,7 +21,8 @@ import java.util.TimeZone
 private const val CHANNEL_ID = "deadline_reminders"
 private const val EXTRA_EVENT_ID = "extra_event_id"
 private const val EXTRA_EVENT_NAME = "extra_event_name"
-private const val EXTRA_HOURS_BEFORE = "extra_hours_before"
+private const val EXTRA_MINUTES_BEFORE = "extra_minutes_before"
+const val EXTRA_TARGET_TAB = "extra_target_tab"
 
 class DeadlineReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -35,7 +36,8 @@ class DeadlineReminderReceiver : BroadcastReceiver() {
 
         val eventName = intent.getStringExtra(EXTRA_EVENT_NAME) ?: "الجولة القادمة"
         val eventId = intent.getIntExtra(EXTRA_EVENT_ID, 0)
-        val hoursBefore = intent.getIntExtra(EXTRA_HOURS_BEFORE, 1)
+        val minutesBefore = intent.getIntExtra(EXTRA_MINUTES_BEFORE, 120)
+        val targetTab = intent.getIntExtra(EXTRA_TARGET_TAB, 1) // 1 = Fixtures / Gameweek
 
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -44,15 +46,16 @@ class DeadlineReminderReceiver : BroadcastReceiver() {
                 "تنبيهات الديدلاين",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "تنبيه قبل إغلاق الديدلاين بـ 3 ساعات وبساعة واحدة"
+                description = "تنبيه قبل إغلاق الديدلاين بـ 24 ساعة وساعتين و30 دقيقة"
             }
             nm.createNotificationChannel(channel)
         }
 
         val openIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_TARGET_TAB, targetTab)
         }
-        val requestCode = eventId * 10 + hoursBefore
+        val requestCode = eventId * 10000 + minutesBefore
         val contentIntent = PendingIntent.getActivity(
             context,
             requestCode,
@@ -60,11 +63,16 @@ class DeadlineReminderReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val timeText = if (hoursBefore == 1) "ساعة واحدة" else "$hoursBefore ساعات"
+        val timeText = when (minutesBefore) {
+            1440 -> "24 ساعة"
+            120 -> "ساعتين"
+            30 -> "30 دقيقة"
+            else -> "$minutesBefore دقيقة"
+        }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("الديدلاين قرب يقفل — $eventName")
-            .setContentText("متبقٍ $timeText على قفل الديدلاين. لا تنسَ ضبط تشكيلتك والكابتن.")
+            .setContentText("متبقٍ $timeText على قفل الديدلاين. اضغط لفتح الجولة ومراجعة تشكيلتك والكابتن.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(contentIntent)
@@ -78,21 +86,24 @@ fun scheduleDeadlineReminderTwoHoursBefore(
     context: Context,
     eventId: Int,
     eventName: String,
-    deadlineIso: String
+    deadlineIso: String,
+    targetTab: Int = 1
 ) {
     val deadlineMillis = parseIsoDeadlineMillis(deadlineIso) ?: return
     val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
     val now = System.currentTimeMillis()
 
-    listOf(3, 1).forEach { hoursBefore ->
-        val triggerAtMillis = deadlineMillis - (hoursBefore * 60 * 60 * 1000L)
+    // Schedule 24h (1440m), 2h (120m), and 30m before deadline
+    listOf(1440, 120, 30).forEach { minutesBefore ->
+        val triggerAtMillis = deadlineMillis - (minutesBefore * 60 * 1000L)
         if (triggerAtMillis <= now) return@forEach
 
-        val requestCode = eventId * 10 + hoursBefore
+        val requestCode = eventId * 10000 + minutesBefore
         val intent = Intent(context, DeadlineReminderReceiver::class.java).apply {
             putExtra(EXTRA_EVENT_ID, eventId)
             putExtra(EXTRA_EVENT_NAME, eventName)
-            putExtra(EXTRA_HOURS_BEFORE, hoursBefore)
+            putExtra(EXTRA_MINUTES_BEFORE, minutesBefore)
+            putExtra(EXTRA_TARGET_TAB, targetTab)
         }
         val pendingIntent = PendingIntent.getBroadcast(
             context,
