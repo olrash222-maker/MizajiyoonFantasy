@@ -241,7 +241,12 @@ fun playerPointsBadgeColor(points: Int): Color = when {
  * Tabular English numeral TextStyle for crisp aligned stats.
  */
 fun tabularTextStyle(base: TextStyle = TextStyle.Default): TextStyle {
-    return base.copy(fontFeatureSettings = "tnum")
+    val resolvedBase = if (base.fontFamily == null) {
+        base.copy(fontFamily = com.mizajiyoon.fantasy.ui.theme.IbmPlexArabic)
+    } else {
+        base
+    }
+    return resolvedBase.copy(fontFeatureSettings = "tnum")
 }
 
 fun formatEnNumber(value: Int): String = String.format(Locale.US, "%d", value)
