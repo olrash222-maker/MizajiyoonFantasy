@@ -629,12 +629,10 @@ private fun MatchDetailsSheet(
                             homeTeam = homeTitle,
                             awayTeam = awayTitle,
                             homeItems = data.home.starters.map { p ->
-                                val num = if (p.jersey.isNotBlank()) "${p.jersey} " else ""
-                                "$num${p.name}"
+                                if (p.jersey.isNotBlank()) "#${p.jersey} ${p.name}" else p.name
                             },
                             awayItems = data.away.starters.map { p ->
-                                val num = if (p.jersey.isNotBlank()) "${p.jersey} " else ""
-                                "$num${p.name}"
+                                if (p.jersey.isNotBlank()) "#${p.jersey} ${p.name}" else p.name
                             },
                             accent = VibrantEmerald
                         )
@@ -645,16 +643,15 @@ private fun MatchDetailsSheet(
                                 homeTeam = teamNameAr(fixture.homeShort),
                                 awayTeam = teamNameAr(fixture.awayShort),
                                 homeItems = data.home.bench.map { p ->
-                                    val num = if (p.jersey.isNotBlank()) "${p.jersey} " else ""
-                                    "$num${p.name}"
+                                    if (p.jersey.isNotBlank()) "#${p.jersey} ${p.name}" else p.name
                                 },
                                 awayItems = data.away.bench.map { p ->
-                                    val num = if (p.jersey.isNotBlank()) "${p.jersey} " else ""
-                                    "$num${p.name}"
+                                    if (p.jersey.isNotBlank()) "#${p.jersey} ${p.name}" else p.name
                                 },
                                 accent = SkyBlue
                             )
                         }
+                        Spacer(modifier = Modifier.height(28.dp))
                     }
                 }
             }
