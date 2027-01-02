@@ -198,9 +198,9 @@ fun LeagueTopBar(
         modifier = Modifier.background(
             Brush.horizontalGradient(
                 if (state.isDarkMode) {
-                    listOf(AppColors.EmeraldHeaderDark, AppColors.CardDark)
+                    listOf(AppColors.EmeraldHeaderDark, MaterialTheme.colorScheme.surface)
                 } else {
-                    listOf(AppColors.EmeraldHeaderLight, AppColors.EmeraldPrimaryDark)
+                    listOf(AppColors.EmeraldHeaderLight, Color(0xFF006B5E))
                 }
             )
         )
