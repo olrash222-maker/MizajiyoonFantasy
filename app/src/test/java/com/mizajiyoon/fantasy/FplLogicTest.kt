@@ -90,4 +90,94 @@ class FplLogicTest {
         assertEquals("عثمان", byTitle["السقوط الحر"]?.entry?.playerName)
         assertEquals("علي", byTitle["زعيم المزاجيين"]?.entry?.playerName)
     }
+
+    private fun pickPlayer(
+        id: Int,
+        pos: Int,
+        points: Int,
+        minutes: Int,
+        multiplier: Int = 1,
+        isCaptain: Boolean = false,
+        isVice: Boolean = false
+    ) = com.mizajiyoon.fantasy.data.SquadPlayerPick(
+        player = samplePlayer(id, "ARS", pos, 5.0, 5.0, 5.0),
+        position = id,
+        multiplier = multiplier,
+        isCaptain = isCaptain,
+        isViceCaptain = isVice,
+        livePoints = points,
+        minutes = minutes
+    )
+
+    @Test
+    fun summarizeLivePoints_handlesBenchBoostAndChipLabels() {
+        val starters = listOf(pickPlayer(1, 1, 6, 90), pickPlayer(2, 3, 10, 90, multiplier = 2, isCaptain = true))
+        val bench = listOf(pickPlayer(3, 1, 2, 90), pickPlayer(4, 2, 5, 90))
+
+        val normal = com.mizajiyoon.fantasy.domain.usecase.CalculateLivePointsUseCase.summarize(starters, bench, null)
+        assertEquals(26, normal.starterPoints)
+        assertEquals(7, normal.benchPoints)
+        assertEquals(26, normal.effectivePoints)
+        assertEquals(null, normal.chipLabel)
+
+        val bb = com.mizajiyoon.fantasy.domain.usecase.CalculateLivePointsUseCase.summarize(starters, bench, "bboost")
+        assertEquals(33, bb.effectivePoints)
+        assertEquals("بنش بوست ", bb.chipLabel)
+        assertEquals("وايلد كارد 🃏", com.mizajiyoon.fantasy.domain.usecase.CalculateLivePointsUseCase.formatChipLabel("wildcard"))
+        assertEquals("تربل كابتن ", com.mizajiyoon.fantasy.domain.usecase.CalculateLivePointsUseCase.formatChipLabel("3xc"))
+        assertEquals("فري هيت ", com.mizajiyoon.fantasy.domain.usecase.CalculateLivePointsUseCase.formatChipLabel("freehit"))
+    }
+
+    @Test
+    fun applyCaptainRules_transfersArmbandAndSupportsTripleCaptain() {
+        val starters = listOf(
+            pickPlayer(1, 3, 0, minutes = 0, multiplier = 2, isCaptain = true),
+            pickPlayer(2, 4, 8, minutes = 90, multiplier = 1, isVice = true),
+            pickPlayer(3, 2, 6, minutes = 90)
+        )
+
+        val normal = com.mizajiyoon.fantasy.domain.usecase.CalculateLivePointsUseCase.applyCaptainRules(starters, null)
+        assertEquals(0, normal.first { it.player.id == 1 }.multiplier)
+        assertEquals(2, normal.first { it.player.id == 2 }.multiplier)
+
+        val tc = com.mizajiyoon.fantasy.domain.usecase.CalculateLivePointsUseCase.applyCaptainRules(starters, "3xc")
+        assertEquals(3, tc.first { it.player.id == 2 }.multiplier)
+    }
+
+    @Test
+    fun applyAutoSubs_respectsFormationAndBenchBoost() {
+        val starters = listOf(
+            pickPlayer(1, 1, 0, 0),   // GK didn't play
+            pickPlayer(2, 2, 0, 0),   // DEF didn't play
+            pickPlayer(3, 2, 6, 90),
+            pickPlayer(4, 2, 6, 90),
+            pickPlayer(5, 3, 5, 90),
+            pickPlayer(6, 3, 4, 90),
+            pickPlayer(7, 3, 3, 90),
+            pickPlayer(8, 3, 2, 90),
+            pickPlayer(9, 4, 7, 90),
+            pickPlayer(10, 4, 2, 90),
+            pickPlayer(11, 4, 1, 90)
+        )
+        val bench = listOf(
+            pickPlayer(12, 1, 4, 90), // Bench GK played
+            pickPlayer(13, 3, 9, 90), // Bench MID played (would leave only 2 DEFs!)
+            pickPlayer(14, 2, 5, 90)  // Bench DEF played (valid sub)
+        )
+
+        val result = com.mizajiyoon.fantasy.domain.usecase.CalculateLivePointsUseCase.applyAutoSubs(starters, bench, null)
+        assertTrue(result.any { it.player.id == 12 })
+        assertTrue(result.any { it.player.id == 14 })
+        assertTrue(result.none { it.player.id == 13 })
+
+        val bbResult = com.mizajiyoon.fantasy.domain.usecase.CalculateLivePointsUseCase.applyAutoSubs(starters, bench, "bboost")
+        assertTrue(bbResult.any { it.player.id == 1 })
+        assertTrue(bbResult.any { it.player.id == 2 })
+    }
+
+    @Test
+    fun sumDoubleGameweekPoints_aggregatesMultipleFixtures() {
+        val total = com.mizajiyoon.fantasy.domain.usecase.CalculateLivePointsUseCase.sumDoubleGameweekPoints(listOf(6, 9))
+        assertEquals(15, total)
+    }
 }
