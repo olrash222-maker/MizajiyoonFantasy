@@ -337,6 +337,49 @@ private fun SquadSummaryCard(
                 }
             }
 
+            val captainPick = details.starters.firstOrNull { it.isCaptain }
+            if (captainPick != null) {
+                val ownership = captainPick.player.selectedBy.toDoubleOrNull() ?: 0.0
+                val isDifferential = ownership < 15.0
+                val isHighOwnership = ownership >= 40.0
+                val badgeColor = when {
+                    isDifferential -> ElectricCoral
+                    isHighOwnership -> SunnyGold
+                    else -> SkyBlue
+                }
+                val riskLabel = when {
+                    isDifferential -> "فارق 🔥 (خطر عالٍ ومكافأة ضخمة)"
+                    isHighOwnership -> "مملوك بكثرة ⚠️ (تأمين النقاط)"
+                    else -> "متوازن"
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(badgeColor.copy(alpha = 0.12f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "خطر الكابتن: ${captainPick.player.name} (${captainPick.player.selectedBy}%)",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = riskLabel,
+                        color = badgeColor,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)

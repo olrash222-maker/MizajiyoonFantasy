@@ -14,9 +14,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         FirebaseMessaging.getInstance().subscribeToTopic(MizajiyoonMessagingService.TOPIC_LEAGUE)
         FirebaseMessaging.getInstance().subscribeToTopic("mizajiyoon_alerts")
+        val initialTab = intent?.getIntExtra(com.mizajiyoon.fantasy.ui.EXTRA_TARGET_TAB, -1) ?: -1
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                MizajiyoonApp()
+                MizajiyoonApp(initialTab = initialTab)
             }
         }
     }

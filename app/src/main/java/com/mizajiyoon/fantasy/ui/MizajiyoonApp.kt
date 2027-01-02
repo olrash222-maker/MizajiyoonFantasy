@@ -162,10 +162,18 @@ import java.util.TimeZone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MizajiyoonApp(viewModel: LeagueViewModel = viewModel()) {
+fun MizajiyoonApp(
+    viewModel: LeagueViewModel = viewModel(),
+    initialTab: Int = -1
+) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(initialTab) {
+        if (initialTab in listOf(0, 1, 2, 3, 5)) {
+            selectedTab = initialTab
+        }
+    }
     var showAddManagerDialog by remember { mutableStateOf(false) }
     var showAdminDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
