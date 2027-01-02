@@ -255,18 +255,15 @@ private fun SquadSummaryCard(
     details: ManagerSquadDetails
 ) {
     val hasHit = details.transfersCost > 0
-    val liveStarterPoints = details.starters.sumOf { it.livePoints * it.multiplier }
-    val liveBenchPoints = details.bench.sumOf { it.livePoints }
-    val hasLiveMinutes = details.starters.any { it.minutes > 0 } || details.bench.any { it.minutes > 0 }
-    val displayGwPoints = if (hasLiveMinutes) liveStarterPoints else details.points
-    val displayBenchPoints = if (hasLiveMinutes) liveBenchPoints else details.benchPoints
-    val chipLabel = when (details.activeChip) {
-        "wildcard" -> "وايلد كارد 🃏"
-        "freehit" -> "فري هيت "
-        "bboost" -> "بنش بوست "
-        "3xc" -> "تربل كابتن "
-        else -> null
-    }
+    val summary = com.mizajiyoon.fantasy.domain.usecase.CalculateLivePointsUseCase.summarize(
+        starters = details.starters,
+        bench = details.bench,
+        activeChip = details.activeChip
+    )
+    val hasLiveMinutes = summary.hasLiveMinutes
+    val displayGwPoints = if (hasLiveMinutes) summary.starterPoints else details.points
+    val displayBenchPoints = if (hasLiveMinutes) summary.benchPoints else details.benchPoints
+    val chipLabel = summary.chipLabel
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
