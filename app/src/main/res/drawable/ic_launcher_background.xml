@@ -1,45 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-
-    <!-- Deep emerald night-pitch background -->
-    <path
-        android:fillColor="#064E3B"
-        android:pathData="M0,0h108v108h-108z" />
-    <path
-        android:fillColor="#022C22"
-        android:fillAlpha="0.45"
-        android:pathData="M0,54h108v54h-108z" />
-
-    <!-- Subtle pitch lines -->
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeAlpha="0.14"
-        android:strokeWidth="1"
-        android:pathData="M0,54 L108,54" />
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeAlpha="0.14"
-        android:strokeWidth="1"
-        android:pathData="M54,32 A22,22 0 1,1 53.99,32 Z" />
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeAlpha="0.12"
-        android:strokeWidth="1"
-        android:pathData="M34,0 L74,0 L74,16 L34,16 Z" />
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeAlpha="0.12"
-        android:strokeWidth="1"
-        android:pathData="M34,92 L74,92 L74,108 L34,108 Z" />
-
-    <!-- Luminous gold circular ring -->
-    <path
-        android:strokeColor="#F5C542"
-        android:strokeAlpha="0.88"
-        android:strokeWidth="2.2"
-        android:pathData="M54,20 A34,34 0 1,1 53.99,20 Z" />
-</vector>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#111317" />
+</shape>

@@ -73,7 +73,7 @@ fun LeagueTopBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(
-                    painter = painterResource(id = R.drawable.league_logo),
+                    painter = painterResource(id = R.drawable.brand_icon_mark),
                     contentDescription = "شعار دوري فانتازي المزاجيين",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -198,9 +198,9 @@ fun LeagueTopBar(
         modifier = Modifier.background(
             Brush.horizontalGradient(
                 if (state.isDarkMode) {
-                    listOf(AppColors.EmeraldHeaderDark, MaterialTheme.colorScheme.surface)
+                    listOf(Color(0xFF111317), Color(0xFF260B0E))
                 } else {
-                    listOf(AppColors.EmeraldHeaderLight, Color(0xFF006B5E))
+                    listOf(Color(0xFFC81E2B), Color(0xFF14161A))
                 }
             )
         )

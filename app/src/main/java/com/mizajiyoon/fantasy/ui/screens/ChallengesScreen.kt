@@ -552,15 +552,13 @@ private fun CompareTab(
                 Spacer(modifier = Modifier.height(14.dp))
                 Button(
                     onClick = {
-                        scope.launch {
-                            val bitmap = graphicsLayer.toImageBitmap()
-                            shareBitmapAsPng(
-                                context = context,
-                                imageBitmap = bitmap,
-                                fileName = "mizajiyoon_1v1.png",
-                                chooserTitle = "مشاركة صورة المقارنة"
-                            )
-                        }
+                        com.mizajiyoon.fantasy.ui.components.shareNativeCompareCard(
+                            context = context,
+                            first = first,
+                            second = second,
+                            fileName = "mizajiyoon_1v1_hd.png",
+                            chooserTitle = "مشاركة صورة المقارنة HD"
+                        )
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = AppColors.EmeraldPositive),
                     shape = RoundedCornerShape(14.dp),

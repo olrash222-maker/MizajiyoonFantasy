@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/league_logo"
-    android:inset="12%" />
+    android:drawable="@drawable/brand_icon_mark"
+    android:inset="6%" />

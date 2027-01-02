@@ -13,30 +13,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.mizajiyoon.fantasy.R
 
-// Unified accessible sports palette (Single source of truth)
-val EmeraldLight = Color(0xFF00875A)   // Contrast > 4.5:1 with White
-val EmeraldDark = Color(0xFF10B981)    // Comfortable emerald for Dark Mode
-val EmeraldOnDarkText = Color(0xFF042319)
-val VibrantEmerald = EmeraldDark
-val DeepTeal = Color(0xFF007A6E)
+// Unified Mizajiyoon brand palette (Crimson Red x Obsidian Black x Crisp White)
+val EmeraldLight = Color(0xFFC81E2B)   // Primary Crimson Red for Light Mode
+val EmeraldDark = Color(0xFFE11D2A)    // Signature Crimson Red for Dark Mode
+val EmeraldOnDarkText = Color(0xFFFFFFFF)
+val VibrantEmerald = Color(0xFF10B981) // Kept for positive stats/rank gains
+val DeepTeal = Color(0xFF14161A)       // Obsidian Charcoal accent
 val SunnyGold = Color(0xFFF59E0B)
-val GoldLight = Color(0xFFB45309)      // Readable dark gold for Light Mode text
+val GoldLight = Color(0xFFB45309)
 val ElectricCoral = Color(0xFFF43F5E)
 val SkyBlue = Color(0xFF2196F3)
 val RoyalPurple = Color(0xFF7C4DFF)
-val PurpleDark = Color(0xFFA78BFA)     // Crisp purple on #16272B dark surfaces
+val PurpleDark = Color(0xFFA78BFA)
 
-val AppBackground = Color(0xFFF3FAF7)
+val AppBackground = Color(0xFFF6F7F9)
 val CardSurface = Color(0xFFFFFFFF)
-val CardSurfaceTint = Color(0xFFE5F6EF)
-val TextPrimary = Color(0xFF102A2E)
-val TextSecondary = Color(0xFF537075)
+val CardSurfaceTint = Color(0xFFFDECEF)
+val TextPrimary = Color(0xFF14161A)
+val TextSecondary = Color(0xFF5A6270)
 
-val DarkBackground = Color(0xFF0D1B1E)
-val DarkCardSurface = Color(0xFF16272B)
-val DarkCardSurfaceTint = Color(0xFF1E363B)
-val DarkTextPrimary = Color(0xFFE8F3F1)
-val DarkTextSecondary = Color(0xFF9FB8BC)
+val DarkBackground = Color(0xFF0F1115)
+val DarkCardSurface = Color(0xFF171A21)
+val DarkCardSurfaceTint = Color(0xFF222631)
+val DarkTextPrimary = Color(0xFFFFFFFF)
+val DarkTextSecondary = Color(0xFF9CA3AF)
 
 val ChangaFont = FontFamily(
     Font(R.font.changa_bold, FontWeight.Bold),
