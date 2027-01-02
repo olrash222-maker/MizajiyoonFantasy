@@ -95,7 +95,7 @@ class LeagueViewModel(
             _uiState.update { it.copy(isLoadingFixtures = true) }
             try {
                 val items = repository.loadFixtures()
-                val liveNow = items.any { it.started && !it.finished }
+                val liveNow = items.any { it.started && !it.finished && !it.finishedProvisional }
                 _uiState.update {
                     it.copy(
                         fixtures = items,

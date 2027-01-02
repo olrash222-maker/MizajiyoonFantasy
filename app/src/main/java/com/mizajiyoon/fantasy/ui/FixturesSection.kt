@@ -448,36 +448,55 @@ private fun MatchDetailsSheet(
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         val detailScoreColor = if (isLive) ElectricCoral else MaterialTheme.colorScheme.onSurface
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                        if (!fixture.started && !isFinished) {
                             Text(
-                                text = com.mizajiyoon.fantasy.ui.components.formatEnNumber(fixture.homeScore ?: 0),
+                                text = "VS",
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 28.sp,
-                                style = com.mizajiyoon.fantasy.ui.components.tabularTextStyle(),
-                                color = detailScoreColor
+                                fontSize = 24.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Text(
-                                text = "-",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp,
-                                color = detailScoreColor.copy(alpha = 0.65f)
-                            )
-                            Text(
-                                text = com.mizajiyoon.fantasy.ui.components.formatEnNumber(fixture.awayScore ?: 0),
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 28.sp,
-                                style = com.mizajiyoon.fantasy.ui.components.tabularTextStyle(),
-                                color = detailScoreColor
-                            )
+                        } else {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = com.mizajiyoon.fantasy.ui.components.formatEnNumber(fixture.homeScore ?: 0),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 28.sp,
+                                    style = com.mizajiyoon.fantasy.ui.components.tabularTextStyle(),
+                                    color = detailScoreColor
+                                )
+                                Text(
+                                    text = "-",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp,
+                                    color = detailScoreColor.copy(alpha = 0.65f)
+                                )
+                                Text(
+                                    text = com.mizajiyoon.fantasy.ui.components.formatEnNumber(fixture.awayScore ?: 0),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 28.sp,
+                                    style = com.mizajiyoon.fantasy.ui.components.tabularTextStyle(),
+                                    color = detailScoreColor
+                                )
+                            }
+                        }
+                        val statusLabel = when {
+                            isLive -> "مباشر ${fixture.minutes}'"
+                            isFinished -> "انتهت"
+                            else -> "لم تبدأ بعد"
+                        }
+                        val statusColor = when {
+                            isLive -> ElectricCoral
+                            isFinished -> VibrantEmerald
+                            else -> SkyBlue
                         }
                         Text(
-                            text = if (isLive) "مباشر ${fixture.minutes}'" else "انتهت",
+                            text = statusLabel,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isLive) ElectricCoral else VibrantEmerald
+                            color = statusColor
                         )
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -629,10 +648,12 @@ private fun MatchDetailsSheet(
                             homeTeam = homeTitle,
                             awayTeam = awayTitle,
                             homeItems = data.home.starters.map { p ->
-                                if (p.jersey.isNotBlank()) "#${p.jersey} ${p.name}" else p.name
+                                val arName = com.mizajiyoon.fantasy.data.playerNameAr(p.name)
+                                if (p.jersey.isNotBlank()) "#${p.jersey} $arName" else arName
                             },
                             awayItems = data.away.starters.map { p ->
-                                if (p.jersey.isNotBlank()) "#${p.jersey} ${p.name}" else p.name
+                                val arName = com.mizajiyoon.fantasy.data.playerNameAr(p.name)
+                                if (p.jersey.isNotBlank()) "#${p.jersey} $arName" else arName
                             },
                             accent = VibrantEmerald
                         )
@@ -643,10 +664,12 @@ private fun MatchDetailsSheet(
                                 homeTeam = teamNameAr(fixture.homeShort),
                                 awayTeam = teamNameAr(fixture.awayShort),
                                 homeItems = data.home.bench.map { p ->
-                                    if (p.jersey.isNotBlank()) "#${p.jersey} ${p.name}" else p.name
+                                    val arName = com.mizajiyoon.fantasy.data.playerNameAr(p.name)
+                                    if (p.jersey.isNotBlank()) "#${p.jersey} $arName" else arName
                                 },
                                 awayItems = data.away.bench.map { p ->
-                                    if (p.jersey.isNotBlank()) "#${p.jersey} ${p.name}" else p.name
+                                    val arName = com.mizajiyoon.fantasy.data.playerNameAr(p.name)
+                                    if (p.jersey.isNotBlank()) "#${p.jersey} $arName" else arName
                                 },
                                 accent = SkyBlue
                             )
