@@ -167,6 +167,7 @@ fun ScoutScreen(
     var selectedPos by remember { mutableIntStateOf(0) }
     var sortBy by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
+    var showScoutInfo by remember { mutableStateOf(false) }
 
     val filtered = remember(players, selectedPos, sortBy, searchQuery) {
         val posFiltered = if (selectedPos == 0) players else players.filter { it.positionType == selectedPos }
@@ -180,17 +181,39 @@ fun ScoutScreen(
         }
     }
 
+    if (showScoutInfo) {
+        AlertDialog(
+            onDismissRequest = { showScoutInfo = false },
+            title = { Text("كيف يعمل تقييم الكشاف؟", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    text = "• تقييم اللاعب يعتمد على الفورمة الحالية (Form)، والنقاط المتوقعة للجولة القادمة (xP)، ومجموع النقاط.\n" +
+                        "• الأسعار تُعرض بالمليون (£) وفق آخر تحديث من FPL الرسمي.\n" +
+                        "• تُؤخذ سهولة/صعوبة الخصوم ومشاركتهم في الجولات القادمة بعين الاعتبار عند اقتراح التشكيلة الذكية.",
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showScoutInfo = false }) {
+                    Text("حسناً")
+                }
+            }
+        )
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             FilterChip(
                 selected = mode == 0,
                 onClick = { mode = 0 },
-                label = { Text("التشكيلة الذكية ", fontWeight = FontWeight.Bold) },
+                label = { Text("التشكيلة الذكية ", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = VibrantEmerald,
                     selectedLabelColor = Color.White
@@ -200,13 +223,23 @@ fun ScoutScreen(
             FilterChip(
                 selected = mode == 1,
                 onClick = { mode = 1 },
-                label = { Text("أفضل اللاعبين ", fontWeight = FontWeight.Bold) },
+                label = { Text("أفضل اللاعبين ", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = DeepTeal,
                     selectedLabelColor = Color.White
                 ),
                 modifier = Modifier.weight(1f)
             )
+            IconButton(
+                onClick = { showScoutInfo = true },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = "معلومات التقييم",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         if (mode == 0 && smartLineup != null) {
