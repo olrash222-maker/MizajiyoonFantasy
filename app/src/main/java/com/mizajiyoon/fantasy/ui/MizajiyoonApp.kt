@@ -218,6 +218,18 @@ fun MizajiyoonApp(
         context.getSharedPreferences("mizajiyoon_prefs", android.content.Context.MODE_PRIVATE)
     }
     var myEntryId by remember { mutableIntStateOf(myTeamPrefs.getInt("my_entry_id", -1)) }
+    var hasAutoSelectedMySquad by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(myEntryId, state.standings) {
+        if (!hasAutoSelectedMySquad && myEntryId > 0 && state.standings.isNotEmpty()) {
+            val me = state.standings.firstOrNull { it.entry == myEntryId }
+            if (me != null) {
+                hasAutoSelectedMySquad = true
+                if (state.selectedSquadManager?.entry != me.entry) {
+                    viewModel.selectSquadManager(me)
+                }
+            }
+        }
+    }
     var showPickMeDialog by remember { mutableStateOf(false) }
 
     if (showPickMeDialog) {
@@ -247,6 +259,7 @@ fun MizajiyoonApp(
                                 .clickable {
                                     myEntryId = entry.entry
                                     myTeamPrefs.edit().putInt("my_entry_id", entry.entry).apply()
+                                    viewModel.selectSquadManager(entry)
                                     showPickMeDialog = false
                                 }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
