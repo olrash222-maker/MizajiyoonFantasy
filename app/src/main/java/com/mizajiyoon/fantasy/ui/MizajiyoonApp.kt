@@ -975,6 +975,57 @@ private fun AdminPanelDialog(
                     ) {
                         Text("حفظ ونشر للجميع ", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    Text(
+                        text = "إرسال إشعار فوري (FCM)",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val adminContext = LocalContext.current
+                        val adminClipboard = LocalClipboardManager.current
+                        OutlinedButton(
+                            onClick = {
+                                adminClipboard.setText(AnnotatedString("mizajiyoon_alerts"))
+                                Toast.makeText(adminContext, "تم نسخ Topic: mizajiyoon_alerts", Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("نسخ Topic", fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Button(
+                            onClick = {
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://console.firebase.google.com/project/mizajiyoonfantasy/messaging")
+                                )
+                                adminContext.startActivity(intent)
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = DeepTeal),
+                            modifier = Modifier.weight(1.3f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Campaign,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("إرسال إشعار", fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
                 }
             }
         }
