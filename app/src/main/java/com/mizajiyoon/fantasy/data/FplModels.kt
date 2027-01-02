@@ -296,5 +296,6 @@ data class ManagerSquadDetails(
     val transfersCost: Int,
     val starters: List<SquadPlayerPick>,
     val bench: List<SquadPlayerPick>,
-    val recentTransfers: List<ManagerTransferDetail>
+    val recentTransfers: List<ManagerTransferDetail>,
+    val usedChips: List<ChipUsage> = emptyList()
 )

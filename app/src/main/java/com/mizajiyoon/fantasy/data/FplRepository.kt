@@ -477,6 +477,12 @@ class FplRepository(
                 )
             }
 
+        val usedChips = try {
+            loadEntryHistory(entryId).chips
+        } catch (_: Exception) {
+            getCachedEntryHistory(entryId)?.chips ?: emptyList()
+        }
+
         val summary = picksResp.entryHistory
         return ManagerSquadDetails(
             eventId = eventId,
@@ -487,7 +493,8 @@ class FplRepository(
             transfersCost = summary?.eventTransfersCost ?: 0,
             starters = starters,
             bench = bench,
-            recentTransfers = eventTransfers
+            recentTransfers = eventTransfers,
+            usedChips = usedChips
         )
     }
 

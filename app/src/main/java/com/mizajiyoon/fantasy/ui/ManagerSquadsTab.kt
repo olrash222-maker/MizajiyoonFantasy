@@ -394,6 +394,61 @@ private fun SquadSummaryCard(
                     Modifier.weight(1f)
                 )
             }
+
+            // 4-Chip status strip (WC, FH, BB, TC)
+            val allChips = listOf(
+                "wildcard" to "WC",
+                "freehit" to "FH",
+                "bboost" to "BB",
+                "3xc" to "TC"
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                allChips.forEach { (key, shortCode) ->
+                    val isActiveNow = details.activeChip == key
+                    val usedEntry = details.usedChips.lastOrNull { it.name == key }
+                    val bgColor = when {
+                        isActiveNow -> SunnyGold.copy(alpha = 0.22f)
+                        usedEntry != null -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                    }
+                    val textColor = when {
+                        isActiveNow -> SunnyGold
+                        usedEntry != null -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.primary
+                    }
+                    val statusText = when {
+                        isActiveNow -> "مفعّلة"
+                        usedEntry != null -> "GW${usedEntry.event}"
+                        else -> "متاحة"
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(bgColor)
+                            .padding(vertical = 6.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = shortCode,
+                            color = textColor,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 11.sp,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = statusText,
+                            color = textColor.copy(alpha = 0.9f),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
         }
     }
 }
